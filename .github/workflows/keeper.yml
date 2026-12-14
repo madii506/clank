@@ -1,0 +1,21 @@
+# Runs one CLANK keeper pass every 10 minutes. Set two repository secrets first:
+#   KEEPER_URL    = https://your-site (no trailing slash)
+#   KEEPER_SECRET = the same value as KEEPER_SECRET in Vercel
+# The keeper only sends transactions when CLANK_LIVE=1 is set in Vercel; otherwise each pass is a dry run.
+name: keeper
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch: {}
+jobs:
+  pass:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: One keeper pass
+        env:
+          KEEPER_URL: ${{ secrets.KEEPER_URL }}
+          KEEPER_SECRET: ${{ secrets.KEEPER_SECRET }}
+        run: |
+          if [ -z "$KEEPER_URL" ] || [ -z "$KEEPER_SECRET" ]; then echo "Set KEEPER_URL and KEEPER_SECRET in the repository secrets."; exit 0; fi
+          curl -sS --max-time 75 -H "Authorization: Bearer $KEEPER_SECRET" "$KEEPER_URL/api/keeper" | head -c 6000
