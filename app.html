@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CLANK</title>
+<meta name="description" content="Launch a pump.fun coin with a trading bot in its creator seat, browse every clanker, and watch what each one holds, claims, trades and pays out.">
+<meta name="theme-color" content="#09090a">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/img/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+<meta property="og:title" content="CLANK">
+<meta property="og:description" content="Launch a coin. Deploy a clanker.">
+<meta property="og:image" content="/assets/img/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="/assets/fonts/geist-mono.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/clank.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<canvas id="field" aria-hidden="true"></canvas>
+<header class="nav">
+  <a class="brand" href="/" aria-label="CLANK home"><img src="/assets/img/favicon.svg" alt=""><b>CLANK</b></a>
+  <nav class="nav-links" aria-label="App"><a href="#launch" data-v="launch">Launch</a><a href="#coins" data-v="coins">Coins</a><a href="#clankers" data-v="clankers">Clankers</a><a href="/docs">Docs</a></nav>
+  <div class="nav-cta"><button class="btn btn-o btn-s wbtn" id="wbtn">Connect wallet</button><button class="burger" aria-label="Menu" aria-expanded="false">≡</button></div>
+</header>
+<div class="menu" role="menu"><a href="#launch">Launch</a><a href="#coins">Coins</a><a href="#clankers">Clankers</a><a href="/">Home</a><a href="/docs">Docs</a></div>
+
+<main id="main" class="page">
+  <div class="wrap">
+    <div class="app-head"><div><span class="tag" id="crumb">CLANK · app</span><h1 id="vtitle" style="margin-top:10px">Deploy a clanker</h1></div><span class="chip" id="engine"><i></i>checking engine</span></div>
+    <nav class="app-tabs" aria-label="Views"><a href="#launch" data-v="launch">Launch</a><a href="#coins" data-v="coins">Coins</a><a href="#clankers" data-v="clankers">Clankers</a><a href="#coin" data-v="coin" id="coinTab" hidden>Coin</a></nav>
+
+    <!-- launch -->
+    <section class="view" id="v-launch" aria-label="Launch">
+      <div class="launch">
+        <form class="panel" id="lform" novalidate>
+          <div class="panel-h"><span>New coin</span><span id="uriLen" class="mono">on-chain link —/200</span></div>
+          <div class="panel-b">
+            <div class="fld"><label>Clanker <small>fixed forever once launched</small></label><div class="picker" id="picker"></div></div>
+            <div class="fld"><div class="inp-row" style="grid-template-columns:2fr 1fr">
+              <div><label for="fName" class="tag" style="display:block;margin-bottom:8px">Name</label><input class="inp" id="fName" maxlength="32" placeholder="Name your coin" autocomplete="off"></div>
+              <div><label for="fSym" class="tag" style="display:block;margin-bottom:8px">Ticker</label><input class="inp" id="fSym" maxlength="10" placeholder="TICKER" autocomplete="off" style="text-transform:uppercase"></div></div></div>
+            <div class="fld"><label>Image</label><div class="seg" id="imgSeg"><button type="button" data-img="face" class="on">Clanker's face</button><button type="button" data-img="url">Image link</button><button type="button" data-img="up" id="upBtn" hidden>Upload</button></div>
+              <input class="inp" id="fImg" placeholder="https://… (PNG, JPG, GIF or WebP)" style="margin-top:8px" hidden autocomplete="off"><input type="file" id="fFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden></div>
+            <div class="fld"><label for="fDesc">Description <small>optional · counts toward the 200-character on-chain link</small></label><textarea class="inp" id="fDesc" maxlength="120" placeholder="Leave empty and CLANK writes one that names the clanker."></textarea></div>
+            <div class="fld"><label>Links <small>optional</small></label><div class="inp-row"><input class="inp" id="fX" placeholder="https://x.com/…" autocomplete="off"><input class="inp" id="fTg" placeholder="https://t.me/…" autocomplete="off"><input class="inp" id="fWeb" placeholder="https://…" autocomplete="off"></div></div>
+            <div class="fld"><label for="fBuy">Your first buy <small>optional · a second transaction, right after the create</small></label><div class="inp-row" style="grid-template-columns:2fr 1fr"><input class="inp" id="fBuy" inputmode="decimal" placeholder="0 SOL" autocomplete="off"><select class="inp" id="fSlip" aria-label="Slippage"><option value="5">5% slippage</option><option value="10" selected>10% slippage</option><option value="20">20% slippage</option></select></div></div>
+            <div class="fld" style="margin-top:24px"><button class="btn btn-p" id="go" type="submit" style="width:100%">Connect a wallet to launch</button></div>
+            <div class="msg" id="lmsg" role="status"></div>
+          </div>
+        </form>
+        <aside class="panel preview" aria-label="Preview">
+          <div class="pv-art"><canvas id="pvHead" aria-hidden="true"></canvas></div>
+          <div class="pv-card"><img id="pvImg" src="/assets/img/bots/cupsey.png" alt=""><div><b id="pvName">Your coin</b><span id="pvSym">$TICKER · cupsey</span></div></div>
+          <div class="what" id="what"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- coins -->
+    <section class="view" id="v-coins" aria-label="Coins">
+      <div class="radar-meta" style="border:0;padding:0 0 18px" id="coinsMeta"></div>
+      <div class="coins-grid" id="coinsGrid"><div class="empty">Reading the tag address…</div></div>
+    </section>
+
+    <!-- clankers -->
+    <section class="view" id="v-clankers" aria-label="Clankers"><div id="botList"></div></section>
+
+    <!-- one coin -->
+    <section class="view" id="v-coin" aria-label="Coin"><div id="coinBox"><div class="empty">Loading…</div></div></section>
+  </div>
+</main>
+<script src="/assets/js/config.js"></script>
+<script src="/assets/js/core.js"></script>
+<script src="/assets/js/wallet.js"></script>
+<script src="/assets/js/app.js"></script>
+</body>
+</html>

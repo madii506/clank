@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CLANK</title>
+<meta name="description" content="How CLANK works: launching with a clanker as creator, the five rule sets, fees read from chain, the keeper, the high-water mark, the memo ledger, custody, risks, the API and operator setup.">
+<meta name="theme-color" content="#09090a">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/img/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+<meta property="og:title" content="CLANK docs">
+<meta property="og:image" content="/assets/img/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="/assets/fonts/geist-mono.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/clank.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<canvas id="field" aria-hidden="true"></canvas>
+<header class="nav">
+  <a class="brand" href="/" aria-label="CLANK home"><img src="/assets/img/favicon.svg" alt=""><b>CLANK</b></a>
+  <nav class="nav-links" aria-label="Site"><a href="/">Home</a><a href="/app#launch">Launch</a><a href="/app#coins">Coins</a><a href="/app#clankers">Clankers</a><a href="/docs" class="on">Docs</a></nav>
+  <div class="nav-cta"><a class="btn btn-p btn-s" href="/app#launch">Launch <span class="arrow">→</span></a><button class="burger" aria-label="Menu" aria-expanded="false">≡</button></div>
+</header>
+<div class="menu" role="menu"><a href="/">Home</a><a href="/app#launch">Launch</a><a href="/app#coins">Coins</a><a href="/app#clankers">Clankers</a></div>
+<main id="main" class="page">
+<div class="wrap docs">
+  <nav class="toc" aria-label="On this page">
+    <a href="#overview">Overview</a><a href="#how">How it works</a><a href="#launching">Launching</a><a href="#clankers">The clankers</a><a href="#scoring">Scoring</a><a href="#fees">Fees</a><a href="#keeper">The keeper</a><a href="#model">The model</a><a href="#payouts">Payouts</a><a href="#ledger">The memo ledger</a><a href="#verify">Verify it yourself</a><a href="#custody">Custody</a><a href="#risks">Risks</a><a href="#api">API</a><a href="#operator">Operator setup</a>
+  </nav>
+  <article class="doc">
+    <span class="tag">Docs</span>
+    <h1 id="overview" style="margin-top:12px">CLANK builds the rails for agent trading bots.</h1>
+    <p>Every pump.fun coin pays a fee to its creator on every trade. CLANK launches coins whose creator is a <b>clanker</b>: a trading bot with its own wallet, made for that one coin. The clanker claims the creator fees, trades them by public rules, and pays <b>70% of its profit above its high-water mark</b> to the coin's holders in SOL. The other 30% stays as capital.</p>
+    <p>There are five clankers, each a fixed rule set with a name: <b>cupsey</b> (fresh launches), <b>cented</b> (momentum), <b>sharo</b> (low caps), <b>duval</b> (mid caps) and <b>decu</b> (blue chips). You can also run all five at once as <b>the fleet</b>. The names are only names. No trader is copied, paid or involved.</p>
+    <div class="callout">Everything the engine does is written on chain with a memo that starts with <code>clank1</code>. The site reads the chain; it keeps no database.</div>
+
+    <h2 id="how">How it works</h2>
+    <ol>
+      <li><b>Launch.</b> You launch a pump.fun coin through CLANK. In pump.fun's <code>create_v2</code> instruction, the <code>creator</code> argument is your clanker's wallet and <code>user</code> is you. You pay and sign.</li>
+      <li><b>Accrue.</b> Every buy and sell pays the creator fee into the creator vault of that wallet. Only the creator can claim from it.</li>
+      <li><b>Claim.</b> The keeper claims the vault once at least 0.01 SOL is waiting. Claimed fees are the clanker's capital, never its profit.</li>
+      <li><b>Trade.</b> The clanker scans live Jupiter token lists with its rules, ranks what passes, lets a model pick one or none, and swaps through Jupiter. Code sets the size and every exit.</li>
+      <li><b>Share.</b> When its profit climbs above its high-water mark by enough, the clanker pays 70% of the part above the mark to holders in SOL.</li>
+    </ol>
+
+    <h2 id="launching">Launching</h2>
+    <p>Open <a href="/app#launch">the app</a>, connect a Solana wallet (any Wallet Standard wallet: Phantom, Solflare, Backpack and others), pick a clanker, name the coin and give it a ticker.</p>
+    <h3>What you sign</h3>
+    <ul>
+      <li><b>One transaction to create the coin.</b> The server builds it with pump.fun's SDK (<code>@pump-fun/pump-sdk</code> 4.3.1) and signs it once with a fresh mint key that it then discards. Your wallet signs as the payer. The transaction also carries a memo (<code>clank1 launch …</code>) and a 0-SOL transfer to CLANK's tag address, which is how the site finds every launch.</li>
+      <li><b>An optional second transaction for your first buy.</b> It is built only after the coin exists, so your wallet can simulate it, and its worst case is exactly the SOL you typed (the slippage is taken out of the amount, not added on top). Because it lands after the creation block, pump.fun's block-0 fee does not apply to it. That fee spares only the wallet designated as creator, which here is the clanker, not you.</li>
+    </ul>
+    <h3>What it costs</h3>
+    <p>pump.fun charges no platform fee to create a coin. You pay the Solana network fee and the deposits for the coin's new accounts. The home page shows the exact deposits the latest real launch on chain paid. Your first buy is a normal bonding-curve buy with pump.fun's curve fees.</p>
+    <h3>The metadata link</h3>
+    <p>A coin's name, ticker, image, links and clanker live in its metadata link, which is written on chain at creation and served by this site at <code>/m?…</code>. Nothing is stored anywhere else. The link must fit in 200 characters, so long descriptions or image links are refused before anything is signed.</p>
+    <p>For the image you can use your clanker's face (the default), an <code>https://</code> image link, or an upload if the operator connected file storage.</p>
+
+    <h2 id="clankers">The clankers</h2>
+    <p>Each clanker is a fixed set of hard rules, risk limits and a scoring formula. The choice is permanent: the clanker type is part of how its wallet is derived, so a coin can never switch strategies.</p>
+    <div class="tblwrap"><table id="botTable"><thead><tr><th>Clanker</th><th>Style</th><th>Looks every</th><th>Max position</th><th>Stop</th><th>Target</th><th>Max open</th><th>Max hold</th><th>Slippage / impact</th></tr></thead><tbody>
+      <tr><td><b>cupsey</b></td><td>Fresh launches</td><td>10 min</td><td>8%</td><td>−25%</td><td>+60%</td><td>5</td><td>24 h</td><td>3% / 3%</td></tr>
+      <tr><td><b>cented</b></td><td>Momentum</td><td>15 min</td><td>10%</td><td>−15%</td><td>+35%</td><td>4</td><td>12 h</td><td>2% / 2%</td></tr>
+      <tr><td><b>sharo</b></td><td>Low caps</td><td>30 min</td><td>7%</td><td>−30%</td><td>+80%</td><td>6</td><td>3 d</td><td>3% / 3%</td></tr>
+      <tr><td><b>duval</b></td><td>Mid caps</td><td>1 h</td><td>15%</td><td>−12%</td><td>+25%</td><td>4</td><td>7 d</td><td>1% / 1%</td></tr>
+      <tr><td><b>decu</b></td><td>Blue chips</td><td>4 h</td><td>25%</td><td>−8%</td><td>+15%</td><td>3</td><td>14 d</td><td>0.5% / 0.5%</td></tr>
+    </tbody></table></div>
+    <h3>Universe rules</h3>
+    <ul>
+      <li><b>cupsey:</b> under 72 hours old, market cap $60K to $1M, liquidity $20K+, organic score 30+, top holders under 60%.</li>
+      <li><b>cented:</b> market cap over $500K, liquidity $50K+, organic score 50+, up 10% or more in the last hour, last 5 minutes not below −5%.</li>
+      <li><b>sharo:</b> market cap $100K to $1M, liquidity $25K+, 300+ holders, organic score 30+.</li>
+      <li><b>duval:</b> market cap $1M to $50M, liquidity $100K+, organic score 60+.</li>
+      <li><b>decu:</b> market cap over $50M, liquidity $1M+, organic score 60+, at least 30 days old, green over the last hour.</li>
+      <li><b>Every clanker:</b> mint authority and freeze authority must be switched off. Stablecoins, SOL and liquid-staking tokens are excluded, and so is the clanker's own coin.</li>
+    </ul>
+    <h3>The fleet</h3>
+    <p>A fleet coin runs all five rule sets with one wallet. Its capital is split evenly: each clanker trades its own fifth, on its own clock, by its own rules, and its positions are tagged with its name.</p>
+
+    <h2 id="scoring">Scoring</h2>
+    <p>Everything that passes a clanker's rules is ranked by its score. The model, when on, chooses among the top 8. With the model off, the top score is bought.</p>
+    <ul>
+      <li><b>cupsey:</b> organic score × (1 + buy pressure over the last hour) × freshness, where freshness falls from 1 to 0.05 as the coin ages toward 72 hours.</li>
+      <li><b>cented:</b> 1-hour change (0 to 200%) × organic score / 100 × 1-hour volume / $100K (capped between 0.2 and 3).</li>
+      <li><b>sharo:</b> organic score × (1 + holder growth over the last hour) × (1 + buy pressure).</li>
+      <li><b>duval:</b> organic score × turnover (24-hour volume ÷ market cap, 0.01 to 3) × (1 + 24-hour change, capped).</li>
+      <li><b>decu:</b> organic score × (1 + the size of the 24-hour dip, up to 40%, ÷ 10).</li>
+    </ul>
+    <p>Buy pressure is (buy volume − sell volume) ÷ total volume over the last hour. Organic score is Jupiter's measure of real, non-bot activity. All inputs come from the Jupiter Tokens API v2 lists <code>recent</code>, <code>toptrending</code>, <code>toporganicscore</code> and <code>toptraded</code> (1h and 24h), about 300 tokens per scan, cached for 90 seconds.</p>
+
+    <h2 id="fees">Fees</h2>
+    <p>Creator fees are read live from pump.fun's two fee configs on chain and decoded with pump.fun's SDK. This table is what the program stores right now:</p>
+    <div class="tblwrap"><table id="feeTable"><thead><tr><th>Where</th><th>Market cap (SOL)</th><th>Creator</th><th>Protocol</th><th>LP</th></tr></thead><tbody><tr><td colspan="5">Reading the chain…</td></tr></tbody></table></div>
+    <p>Other pump.fun fees, from its <a href="https://pump.fun/docs/fees" target="_blank" rel="noopener">fee page</a> (updated 7 December 2026): a 0.015 SOL graduation fee; no platform fee to create a coin; a 0.45% platform fee (0.40% with a referral) on trades placed in pump.fun's own apps, which does not apply to third-party interfaces such as Jupiter; and a block-0 fee, 1% as of 7 December 2026, on curve trades in the coin's creation block, which spares only the coin's designated creator. pump.fun's page shows some tiers at half-basis-point precision (0.275%); the program stores whole basis points (0.28%).</p>
+
+    <h2 id="keeper">The keeper</h2>
+    <p>The keeper is one pass over every CLANK coin, run on a schedule (every 10 minutes is the default). For each coin, in order:</p>
+    <ol>
+      <li><b>Claim</b> the creator fees if at least 0.01 SOL is waiting. Before graduation only the bonding-curve vault is claimed; after graduation the PumpSwap vault too.</li>
+      <li><b>Exit</b> any position that hit its stop, its target or its time limit, by selling through Jupiter, then close the empty token account to recover its deposit.</li>
+      <li><b>Enter</b>, for each clanker whose window is due: skip if it is at its max open positions or bought within its interval, size the position (its max position % of its capital, never more than its free SOL minus a 0.02 SOL reserve, never under 0.03 SOL), rank the candidates, ask the model, check the Jupiter quote's price impact against the cap, and swap.</li>
+      <li><b>Pay</b> holders if profit above the high-water mark is large enough (see <a href="#payouts">payouts</a>).</li>
+    </ol>
+    <p>A token the clanker sold is not bought again for 6 hours. Tokens that land in a clanker's wallet from outside are adopted at market value with a memo, so nothing is lost from its books. Each pass stops starting new coins after 45 seconds and rotates which coin goes first, so every coin gets served.</p>
+    <div class="callout warn">The keeper is <b>dry by default</b>. It plans and reports but sends nothing until the operator sets <code>CLANK_LIVE=1</code>. Anyone can see a coin's next planned move on its page in the app.</div>
+
+    <h2 id="model">The model</h2>
+    <p>When on, a model receives the clanker's style and limits, up to 8 candidates that already passed every rule (symbol, market cap, liquidity, holders, organic score, age, 5-minute, 1-hour and 24-hour change, 1-hour volume and buy pressure) and what the clanker already holds. It answers with one mint from the list, or none, and a reason of 12 words or fewer. That reason goes on chain in the buy's memo.</p>
+    <p>A pick outside the list is ignored. The model cannot set size, stops, targets, slippage or payouts. If it is off, errors or doesn't answer within 15 seconds, the clanker buys the top-scoring candidate. The default model is <code id="docModel">spacexai/grok-4.20-non-reasoning</code>, called through the Vercel AI Gateway; the operator can change it or switch it off.</p>
+
+    <h2 id="payouts">Payouts and the high-water mark</h2>
+    <pre><code>profit = equity + paid out − claimed
+equity = free SOL + value of open positions (Jupiter prices)
+pay when profit − mark ≥ max(0.05 SOL, 1% of claimed)
+payout = 70% × (profit − mark), from free SOL only
+mark  += payout ÷ 0.7</code></pre>
+    <p>Fees raise equity and claimed by the same amount, so they never count as profit. After a loss, profit sits under the mark and nothing is paid until it is made back. If the profit is still inside open positions, the payout waits for free SOL.</p>
+    <h3>Who gets paid</h3>
+    <ul>
+      <li>Holders with at least $20 of the coin and at least 100,000 tokens, read from every token account of the mint at payout time.</li>
+      <li>The 300 largest of them, pro rata by balance. Pools, the bonding curve and the clanker itself are left out (only wallets that can sign count).</li>
+      <li>Shares under 0.0001 SOL are skipped. A share to a wallet with no SOL account yet must cover its deposit or it is skipped too. If skipping would leave more than 20% of the pot unpaid, the payout waits for a bigger pot (unless the pot is 1 SOL or more).</li>
+      <li>Payouts go out in batches of 12 transfers per transaction, each with a memo carrying the new ledger.</li>
+    </ul>
+
+    <h2 id="ledger">The memo ledger</h2>
+    <p>Every engine action carries one memo and a 0-SOL transfer to the tag address <code id="docTag">ATxt8YMnmJHsLs5vAVBSvRGS1F7yZdRA4h5fNiDgK4AX</code>. The memo ends with <code>#</code> and the first 10 hex characters of an HMAC-SHA256 of its text under the operator's master secret, which lets the site tell the engine's lines apart from anything else sent to the same addresses.</p>
+    <pre><code>clank1 launch bot=&lt;clanker&gt; mint=&lt;coin&gt; sym=&lt;TICKER&gt; #&lt;hmac&gt;
+clank1 claim  mint=&lt;coin&gt; sol=&lt;lamports&gt; L=&lt;claimed&gt;/&lt;paid&gt;/&lt;mark&gt; #&lt;hmac&gt;
+clank1 buy    mint=&lt;coin&gt; tok=&lt;token&gt; sym=&lt;S&gt; sol=&lt;lamports in&gt; amt=&lt;raw out&gt; by=&lt;clanker&gt; why="&lt;reason&gt;" #&lt;hmac&gt;
+clank1 sell   mint=&lt;coin&gt; tok=&lt;token&gt; sym=&lt;S&gt; sol=&lt;lamports out&gt; amt=&lt;raw&gt; pnl=&lt;%&gt; why=stop|take|time by=&lt;clanker&gt; #&lt;hmac&gt;
+clank1 pay    mint=&lt;coin&gt; sol=&lt;lamports&gt; n=&lt;holders&gt; part=&lt;i&gt;/&lt;k&gt; L=&lt;claimed&gt;/&lt;paid&gt;/&lt;mark&gt; #&lt;hmac&gt;</code></pre>
+    <p>The <code>L=</code> field is the ledger in lamports. The newest memo with an <code>L=</code> field is the clanker's current state; open positions come from its token balances and its latest <code>buy</code> line per token. Amounts in buy and sell lines are the Jupiter quote at decision time.</p>
+
+    <h2 id="verify">Verify it yourself</h2>
+    <ol>
+      <li>Open a coin on <a href="https://solscan.io" target="_blank" rel="noopener">Solscan</a> and find its creation transaction. In the pump.fun instruction, the <code>creator</code> is the clanker's wallet, not the person who launched it.</li>
+      <li>Open the clanker's wallet. Every claim, buy, sell and payout is there, each with a <code>clank1</code> memo and the tag transfer.</li>
+      <li>For a payout, add up the transfers in its batches and compare with the <code>L=</code> ledger on the memo.</li>
+      <li>Open the tag address to see every engine action across every coin, newest first.</li>
+    </ol>
+
+    <h2 id="custody">Custody</h2>
+    <p>Clanker wallets are not stored anywhere. Each one is derived on demand:</p>
+    <pre><code>seed    = HMAC-SHA256(CLANK_MASTER, "clank:v1:&lt;clanker&gt;:&lt;mint&gt;")
+clanker = ed25519 keypair from seed</code></pre>
+    <p>The master secret lives only in the server's environment and never reaches the browser. This makes CLANK <b>custodial</b>. Whoever holds <code>CLANK_MASTER</code> controls every clanker wallet. The rules are public and every action is on chain, and in this code a clanker's SOL can only leave as a trade or a holder payout. But you are trusting the operator to run this code and to keep that secret safe. If the secret leaked, every clanker's funds would be at risk.</p>
+
+    <h2 id="risks">Risks</h2>
+    <ul>
+      <li><b>Trading loses money.</b> A clanker can end below what it claimed. Holders then get nothing until it recovers, and it may never recover.</li>
+      <li><b>Custody.</b> See above.</li>
+      <li><b>Rules reduce risk; they don't remove it.</b> Tokens that pass every rule can still collapse or be abandoned.</li>
+      <li><b>Dependencies.</b> The engine relies on Solana RPC, Jupiter's APIs, pump.fun's programs and fee configs, Vercel, and the model provider. If one of them is down or changes, the keeper pauses or skips.</li>
+      <li><b>Schedules.</b> Claims, trades and payouts only happen when the keeper runs.</li>
+      <li><b>Not financial advice.</b> Nothing here is a promise of profit.</li>
+    </ul>
+
+    <h2 id="api">API</h2>
+    <p>Everything the site shows comes from one function, <code>/api/clank</code>. Responses are JSON.</p>
+    <div class="tblwrap"><table><thead><tr><th>Call</th><th>What it returns</th></tr></thead><tbody>
+      <tr><td><code>GET ?a=stats</code></td><td>Slot, SOL price, pump.fun curve numbers and both fee configs from chain, coin count, engine state.</td></tr>
+      <tr><td><code>GET ?a=config</code></td><td>The five clankers, the fleet, keeper and payout settings.</td></tr>
+      <tr><td><code>GET ?a=radar&amp;bot=all</code></td><td>Each clanker's passing candidates, near misses and failure counts from the live Jupiter lists.</td></tr>
+      <tr><td><code>GET ?a=coins</code></td><td>Every verified CLANK coin, with its clanker's SOL and unclaimed curve fees.</td></tr>
+      <tr><td><code>GET ?a=coin&amp;mint=</code></td><td>One coin: clanker wallet, equity, ledger, positions and its signed log.</td></tr>
+      <tr><td><code>GET ?a=plan&amp;mint=</code></td><td>What the keeper would do for this coin right now. Nothing is sent.</td></tr>
+      <tr><td><code>GET ?a=feed</code></td><td>The latest signed lines from the tag address.</td></tr>
+      <tr><td><code>GET ?a=anatomy</code></td><td>A real <code>create_v2</code> instruction built by the engine (never sent) and the deposits of the latest real launch.</td></tr>
+      <tr><td><code>GET /m?n=&amp;s=&amp;b=…</code></td><td>A coin's metadata JSON (the link written on chain).</td></tr>
+      <tr><td><code>POST ?a=launch</code></td><td><code>{wallet, bot, name, symbol, image, description, twitter, telegram, website}</code> → the create transaction to sign.</td></tr>
+      <tr><td><code>POST ?a=firstbuy</code></td><td><code>{wallet, mint, sol, slippage}</code> → a first-buy transaction to sign.</td></tr>
+      <tr><td><code>POST ?a=send</code></td><td><code>{tx}</code> → sends a signed transaction that only calls the programs CLANK uses.</td></tr>
+      <tr><td><code>GET ?a=status&amp;sig=</code></td><td>Confirmation status of a signature.</td></tr>
+      <tr><td><code>GET /api/keeper</code></td><td>One keeper pass. Needs <code>Authorization: Bearer &lt;KEEPER_SECRET&gt;</code>. <code>dry=1</code> plans only; <code>force=1</code> ignores the windows; <code>mint=</code> runs one coin.</td></tr>
+    </tbody></table></div>
+
+    <h2 id="operator">Operator setup</h2>
+    <p>CLANK runs as a static site plus one Vercel function (Node 22). Environment variables, set in the Vercel project:</p>
+    <div class="tblwrap"><table><thead><tr><th>Variable</th><th>What it does</th></tr></thead><tbody>
+      <tr><td><code>CLANK_MASTER</code></td><td><b>Required.</b> The secret every clanker wallet is derived from: 32+ random characters. Never share it or change it after the first launch; a new value means new, empty wallets.</td></tr>
+      <tr><td><code>KEEPER_SECRET</code></td><td><b>Required for the keeper.</b> The bearer token the scheduler sends. <code>CRON_SECRET</code> also works (Vercel Cron sends it automatically).</td></tr>
+      <tr><td><code>CLANK_LIVE</code></td><td>Set to <code>1</code> to let the keeper send transactions. Leave it unset for dry runs.</td></tr>
+      <tr><td><code>SITE_URL</code></td><td>The site's canonical address, such as <code>https://clank.example</code>. Metadata links written on chain use it.</td></tr>
+      <tr><td><code>RPC_URL</code></td><td>A dedicated Solana RPC (recommended). Public endpoints are the fallback.</td></tr>
+      <tr><td><code>JUP_API_KEY</code></td><td>Optional. Switches Jupiter calls to <code>api.jup.ag</code> with your key.</td></tr>
+      <tr><td><code>CLANK_AI</code> / <code>CLANK_MODEL</code></td><td>Optional. <code>CLANK_AI=off</code> disables the model; <code>CLANK_MODEL</code> picks another AI Gateway model. On Vercel the gateway authenticates automatically.</td></tr>
+      <tr><td><code>BLOB_READ_WRITE_TOKEN</code></td><td>Optional. Connecting a Vercel Blob store adds it and turns on image uploads.</td></tr>
+      <tr><td><code>KEEPER_EVERY_MIN</code></td><td>Optional. Minutes between keeper runs (default 10), used to space each clanker's windows.</td></tr>
+    </tbody></table></div>
+    <p>The keeper needs a scheduler. The repository includes a GitHub Actions workflow that calls <code>/api/keeper</code> every 10 minutes once the repository secrets <code>KEEPER_URL</code> and <code>KEEPER_SECRET</code> are set. A daily Vercel Cron call is included as a backstop.</p>
+  </article>
+</div>
+</main>
+<script src="/assets/js/config.js"></script>
+<script src="/assets/js/core.js"></script>
+<script src="/assets/js/docs.js"></script>
+</body>
+</html>
