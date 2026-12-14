@@ -56,13 +56,14 @@
   Glyphs.prototype.frame = function (now) { var o = this.o, t = (now - this.t0) / 1000, oc = this.oc, c = this.ctx, cols = this.cols, rows = this.rows, cw = this.cw, ch = this.ch;
     oc.setTransform(1, 0, 0, 1, 0, 0); oc.clearRect(0, 0, cols, rows); oc.setTransform(1 / cw, 0, 0, 1 / ch, 0, 0); o.draw(oc, this.w, this.h, t);
     var d = oc.getImageData(0, 0, cols, rows).data; c.clearRect(0, 0, this.w, this.h); c.font = (o.weight || 700) + ' ' + this.fpx + 'px GeistMono, ui-monospace, monospace'; c.textBaseline = 'top';
-    var asm = o.assemble ? Math.min(1, t / o.assemble) : 1, buckets = {}, churn = o.churn == null ? 0.012 : o.churn, tick = Math.floor(t * 9);
+    var asm = o.assemble ? Math.min(1, t / o.assemble) : 1, buckets = {}, churn = o.churn == null ? 0.012 : o.churn, tick = Math.floor(t * 9), gl = null;
+    if (o.glitch && asm >= 1) { var ph = t % o.glitch; if (ph < 0.16) { var g0 = Math.floor(hash(Math.floor(t / o.glitch), 3) * rows * 0.8); gl = [g0, g0 + 1 + Math.floor(hash(Math.floor(t * 20), 5) * 4), (hash(Math.floor(t * 30), 9) - 0.5) * 6 | 0]; } }
     for (var j = 0; j < rows; j++) for (var i = 0; i < cols; i++) { var k = (j * cols + i) * 4, a = d[k + 3] / 255; if (a < 0.32) continue;
       var R = d[k], G = d[k + 1], B = d[k + 2], L = (0.2126 * R + 0.7152 * G + 0.0722 * B) / 255, ch2, col;
       if (L < 0.12) { if ((i + j) % 3) continue; ch2 = '.'; col = '#2b2c31'; }
       else { var sat = Math.max(R, G, B) - Math.min(R, G, B); var lv = Math.min(RAMP.length - 1, 2 + Math.floor(L * (RAMP.length - 2))); if (churn && hash(i + tick, j) < churn) lv = Math.max(2, lv - 1 - (hash(j, i + tick) * 2 | 0));
         ch2 = sat > 70 ? '@' : RAMP[lv]; col = 'rgb(' + (R & 240) + ',' + (G & 240) + ',' + (B & 240) + ')'; }
-      var x = i * cw, y = j * ch; if (asm < 1) { var hsh = hash(i, j), p = Math.max(0, Math.min(1, (asm - hsh * 0.45) / 0.55)), e = 1 - Math.pow(1 - p, 3); if (p <= 0) continue; x += (hash(j, i) - 0.5) * this.w * 0.9 * (1 - e); y += (hsh - 0.5) * this.h * 0.9 * (1 - e) - 30 * (1 - e); }
+      var x = i * cw, y = j * ch; if (gl && j >= gl[0] && j < gl[1]) x += gl[2] * cw; if (asm < 1) { var hsh = hash(i, j), p = Math.max(0, Math.min(1, (asm - hsh * 0.45) / 0.55)), e = 1 - Math.pow(1 - p, 3); if (p <= 0) continue; x += (hash(j, i) - 0.5) * this.w * 0.9 * (1 - e); y += (hsh - 0.5) * this.h * 0.9 * (1 - e) - 30 * (1 - e); }
       (buckets[col] || (buckets[col] = [])).push(x, y, ch2); }
     for (var cc in buckets) { var L2 = buckets[cc]; c.fillStyle = cc; for (var n = 0; n < L2.length; n += 3) c.fillText(L2[n + 2], L2[n], L2[n + 1]); }
     if (o.after) o.after(c, this.w, this.h, t); };
@@ -79,7 +80,7 @@
   var pointer = { x: -9999, y: -9999, moved: 0 };
   addEventListener('pointermove', function (e) { pointer.x = e.clientX; pointer.y = e.clientY; pointer.moved = performance.now(); }, { passive: true });
   function clanker(cv, o) { o = o || {}; var st = { lx: 0, ly: 0, blinkAt: 1.5 + Math.random() * 3, eye: o.eye || '#ffffff', bulb: o.bulb || '#ff5a1f' };
-    var g = new Glyphs(cv, { fpx: o.fpx || function (w, h) { return Math.max(5, Math.min(w, h * 1.1) / (o.cells || 62)); }, assemble: o.assemble, churn: o.churn, weight: o.weight,
+    var g = new Glyphs(cv, { fpx: o.fpx || function (w, h) { return Math.max(5, Math.min(w, h * 1.1) / (o.cells || 62)); }, assemble: o.assemble, churn: o.churn, weight: o.weight, glitch: o.glitch,
       draw: function (c, w, h, t) { var s = Math.min(w / 1.5, h / 1.32) * (o.scale || 0.95), cx = w / 2 + (o.dx || 0) * w, cy = h * 0.585 + Math.sin(t * 1.3 + (o.phase || 0)) * s * 0.012;
         if (o.follow !== false) { var r = cv.getBoundingClientRect(), tx = (pointer.x - (r.left + cx)) / (innerWidth * 0.5), ty = (pointer.y - (r.top + cy)) / (innerHeight * 0.5); if (performance.now() - pointer.moved > 4000) { tx = Math.sin(t * 0.5 + (o.phase || 0)) * 0.6; ty = Math.cos(t * 0.37) * 0.3; } st.lx += (Math.max(-1, Math.min(1, tx)) - st.lx) * 0.12; st.ly += (Math.max(-1, Math.min(1, ty)) - st.ly) * 0.12; }
         var bl = 0; if (t > st.blinkAt) { var p = (t - st.blinkAt) / 0.18; bl = p < 1 ? Math.sin(p * Math.PI) : 0; if (p >= 1) st.blinkAt = t + 2.2 + Math.random() * 4.5; }
@@ -109,7 +110,7 @@
   // ---------------------------------------------------------------- text scramble (glyphs resolve into the real text)
   var GL = '!<>-_\\/[]{}=+*^?#%@01';
   function scramble(el, dur) { if (REDUCED || el._scr) return; el._scr = 1; var txt = el.textContent, n = txt.length, t0 = performance.now(); dur = dur || Math.min(1200, 400 + n * 18);
-    (function f(now) { var p = Math.min(1, (now - t0) / dur), out = ''; for (var i = 0; i < n; i++) { var c = txt[i]; if (c === ' ' || c === '\n') { out += c; continue; } var at = (i / n) * 0.7; out += p >= at + 0.3 ? c : p >= at ? GL[(Math.random() * GL.length) | 0] : ' '; } el.textContent = out; if (p < 1) requestAnimationFrame(f); else el.textContent = txt; })(t0); }
+    (function f(now) { var p = Math.min(1, (now - t0) / dur), out = ''; for (var i = 0; i < n; i++) { var c = txt[i]; if (c === ' ' || c === '\n') { out += c; continue; } var at = (i / n) * 0.7; out += p >= at + 0.3 ? c : p >= at ? GL[(Math.random() * GL.length) | 0] : ' '; } el.textContent = out; if (p < 1) requestAnimationFrame(f); else { el.textContent = txt; el._scr = 0; } })(t0); }
   // count up to a number when it scrolls into view
   function countUp(el, to, fmt, dur) { if (REDUCED || !isFinite(to)) { el.textContent = fmt(to); return; } var t0 = performance.now(); dur = dur || 1100; (function f(now) { var p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3); el.textContent = fmt(to * e); if (p < 1) requestAnimationFrame(f); })(t0); }
 
@@ -126,10 +127,34 @@
   function smooth() { if (REDUCED || !window.Lenis || MOBILE) return null; try { lenis = new window.Lenis({ duration: 1.1, smoothWheel: true, wheelMultiplier: 0.95 }); if (window.gsap && window.ScrollTrigger) { lenis.on('scroll', window.ScrollTrigger.update); window.gsap.ticker.add(function (t) { lenis.raf(t * 1000); }); window.gsap.ticker.lagSmoothing(0); } else { (function r(t) { lenis.raf(t); requestAnimationFrame(r); })(performance.now()); }
     document.addEventListener('click', function (e) { var a = e.target.closest('a[href^="#"]'); if (!a) return; var id = a.getAttribute('href'); if (id.length < 2) return; var el = document.querySelector(id); if (!el) return; e.preventDefault(); lenis.scrollTo(el, { offset: -70, duration: 1.3 }); history.replaceState(null, '', id); }); } catch (e) { lenis = null; } return lenis; }
 
+  // ---------------------------------------------------------------- the glyph wipe: covers the screen in glyphs before a page change, uncovers it after
+  function wipe(out, done) { if (REDUCED) { if (done) done(); return; } var cv = document.createElement('canvas'); cv.className = 'wipe'; document.body.appendChild(cv); var c = cv.getContext('2d'), W = innerWidth, H = innerHeight, dpr = Math.min(devicePixelRatio || 1, 1.5);
+    cv.width = W * dpr; cv.height = H * dpr; c.setTransform(dpr, 0, 0, dpr, 0, 0); var f = 13, cw = f * 0.62, ch = f * 1.3, cols = Math.ceil(W / cw), rows = Math.ceil(H / ch), del = [], dur = out ? 560 : 640, t0 = performance.now();
+    for (var i = 0; i < cols; i++) del.push(hash(i, 7) * 0.34 + Math.sin(i / cols * Math.PI) * 0.06);
+    c.font = '700 ' + f + 'px GeistMono, monospace'; c.textBaseline = 'top';
+    (function fr(now) { var p = Math.min(1, (now - t0) / dur); c.clearRect(0, 0, W, H);
+      for (var i = 0; i < cols; i++) { var q = Math.max(0, Math.min(1, (p - del[i]) / 0.62)), e = q < 0.5 ? 2 * q * q : 1 - Math.pow(-2 * q + 2, 2) / 2, n = Math.round(rows * e), x = i * cw;
+        if (out) { if (n <= 0) continue; c.fillStyle = '#09090a'; c.fillRect(x, 0, cw + 0.5, n * ch); for (var j = Math.max(0, n - 3); j < n; j++) { c.fillStyle = j === n - 1 ? '#ff5a1f' : 'rgba(237,237,240,' + (0.15 + (j - n + 3) * 0.2) + ')'; c.fillText(GL[(hash(i, j + (now / 60 | 0)) * GL.length) | 0], x, j * ch); } }
+        else { var top = n; c.fillStyle = '#09090a'; c.fillRect(x, top * ch, cw + 0.5, H - top * ch); if (top < rows) { c.fillStyle = '#ff5a1f'; c.fillText(GL[(hash(i, top + (now / 60 | 0)) * GL.length) | 0], x, top * ch); for (var k = 1; k < 3 && top + k < rows; k++) { c.fillStyle = 'rgba(237,237,240,' + (0.5 - k * 0.15) + ')'; c.fillText(GL[(hash(i + k, top) * GL.length) | 0], x, (top + k) * ch); } } } }
+      if (p < 1) requestAnimationFrame(fr); else if (out) { if (done) done(); setTimeout(function () { cv.remove(); }, 1500); } else cv.remove(); })(t0); }
+  function wipeIn() { var on = false; try { on = sessionStorage.getItem('clank:wipe') === '1'; sessionStorage.removeItem('clank:wipe'); } catch (e) { } if (on) wipe(false); }
+  function go(href) { try { sessionStorage.setItem('clank:wipe', '1'); } catch (e) { } wipe(true, function () { location.href = href; }); }
+  document.addEventListener('click', function (e) { var a = e.target.closest('a[href]'); if (!a || e.defaultPrevented || a.target || a.hasAttribute('download') || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
+    var u; try { u = new URL(a.getAttribute('href'), location.href); } catch (er) { return; } if (u.origin !== location.origin || /^\/(api|m)\b|\.(png|jpe?g|svg|zip|json)$/.test(u.pathname)) return; if (u.pathname === location.pathname && u.search === location.search) return;
+    e.preventDefault(); go(u.href); });
+  addEventListener('pageshow', function (e) { if (e.persisted) document.querySelectorAll('.wipe').forEach(function (w) { w.remove(); }); });
+  // buttons: the label shuffles through glyphs for a moment on hover
+  document.addEventListener('mouseover', function (e) { if (REDUCED || MOBILE) return; var b = e.target.closest('.btn'); if (!b || b._hv || (e.relatedTarget && b.contains(e.relatedTarget))) return; var tn = null; for (var i = 0; i < b.childNodes.length; i++) if (b.childNodes[i].nodeType === 3 && b.childNodes[i].nodeValue.trim()) { tn = b.childNodes[i]; break; } if (!tn) return;
+    b._hv = 1; var txt = tn.nodeValue, n = txt.length, t0 = performance.now(); (function f(now) { var p = Math.min(1, (now - t0) / 320), o = ''; for (var k = 0; k < n; k++) { var ch2 = txt[k]; o += ch2 === ' ' || p > k / n * 0.6 + 0.4 ? ch2 : GL[(Math.random() * GL.length) | 0]; } tn.nodeValue = o; if (p < 1) requestAnimationFrame(f); else { tn.nodeValue = txt; setTimeout(function () { b._hv = 0; }, 200); } })(t0); });
+  // cards lean toward the pointer a little
+  function tilt(sel) { if (REDUCED || MOBILE || !matchMedia('(hover:hover)').matches) return; document.querySelectorAll(sel).forEach(function (el) { if (el._tilt) return; el._tilt = 1; el.classList.add('tilt');
+    el.addEventListener('pointermove', function (e) { var r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5; el.classList.add('tilting'); el.style.transform = 'perspective(900px) rotateX(' + (-y * 5).toFixed(2) + 'deg) rotateY(' + (x * 6).toFixed(2) + 'deg) translateY(-2px)'; });
+    el.addEventListener('pointerleave', function () { el.classList.remove('tilting'); el.style.transform = ''; }); }); }
+
   // engine status chip text
   function engineChip(en) { if (!en) return { cls: 'err', text: 'engine unreachable' }; if (!en.configured) return { cls: 'off', text: 'engine not switched on yet' }; if (!en.live) return { cls: 'off', text: 'keeper in dry mode' }; return { cls: 'live', text: 'keeper live' }; }
 
   window.CLANK = { REDUCED: REDUCED, MOBILE: MOBILE, BOTC: BOTC, ORDER: ORDER, get: get, post: post, shared: shared, usd: usd, sol: sol, pct: pct, hrs: hrs, short: short, ago: ago, num: num, esc: esc, icon: icon, solscan: solscan, toast: toast, copy: copy,
-    head: head, Glyphs: Glyphs, loop: loop, clanker: clanker, wordmark: wordmark, field: field, scramble: scramble, countUp: countUp, reveals: reveals, nav: nav, smooth: smooth, engineChip: engineChip, hash: hash, get lenis() { return lenis; }, pointer: pointer };
-  document.addEventListener('DOMContentLoaded', function () { nav(); field(); });
+    head: head, Glyphs: Glyphs, loop: loop, wipe: wipe, go: go, tilt: tilt, clanker: clanker, wordmark: wordmark, field: field, scramble: scramble, countUp: countUp, reveals: reveals, nav: nav, smooth: smooth, engineChip: engineChip, hash: hash, get lenis() { return lenis; }, pointer: pointer };
+  document.addEventListener('DOMContentLoaded', function () { nav(); field(); wipeIn(); });
 })();
