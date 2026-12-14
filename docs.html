@@ -108,7 +108,7 @@
 
     <h2 id="model">The model</h2>
     <p>When on, a model receives the clanker's style and limits, up to 8 candidates that already passed every rule (symbol, market cap, liquidity, holders, organic score, age, 5-minute, 1-hour and 24-hour change, 1-hour volume and buy pressure) and what the clanker already holds. It answers with one mint from the list, or none, and a reason of 12 words or fewer. That reason goes on chain in the buy's memo.</p>
-    <p>A pick outside the list is ignored. The model cannot set size, stops, targets, slippage or payouts. If it is off, errors or doesn't answer within 15 seconds, the clanker buys the top-scoring candidate. The default model is <code id="docModel">spacexai/grok-4.20-non-reasoning</code>, called through the Vercel AI Gateway; the operator can change it or switch it off.</p>
+    <p>A pick outside the list is ignored. The model cannot set size, stops, targets, slippage or payouts. If it is off, errors or doesn't answer within 15 seconds, the clanker buys the top-scoring candidate. The default model is <code id="docModel">spacexai/grok-4.20-non-reasoning</code>, called through the Vercel AI Gateway. If the operator's gateway plan doesn't include it, the engine asks the gateway which models the plan allows and falls back in order (Gemini 2.5 Flash Lite, GPT-4.1 nano, Gemini 3.1 Flash Lite). Every answer names the model that gave it. The operator can pin a model or switch it off.</p>
 
     <h2 id="payouts">Payouts and the high-water mark</h2>
     <pre><code>profit = equity + paid out − claimed
