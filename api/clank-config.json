@@ -1,0 +1,174 @@
+{
+  "version": 1,
+  "tag": "ATxt8YMnmJHsLs5vAVBSvRGS1F7yZdRA4h5fNiDgK4AX",
+  "split": {
+    "holders": 70,
+    "capital": 30
+  },
+  "keeper": {
+    "claimMinSol": 0.01,
+    "reserveSol": 0.02,
+    "minTradeSol": 0.03,
+    "cooldownH": 6,
+    "cuPriceMicroLamports": 50000,
+    "maxPriorityLamports": 200000,
+    "budgetMs": 45000
+  },
+  "payout": {
+    "minSol": 0.05,
+    "minProfitPct": 1,
+    "minHoldUsd": 20,
+    "minHoldTokens": 100000,
+    "maxHolders": 300,
+    "minShareSol": 0.0001,
+    "perTx": 12
+  },
+  "launch": {
+    "maxFirstBuySol": 20,
+    "firstBuySlippagePct": 10,
+    "cuPriceMicroLamports": 100000
+  },
+  "ai": {
+    "model": "spacexai/grok-4.20-non-reasoning",
+    "maxCandidates": 8
+  },
+  "order": [
+    "cupsey",
+    "cented",
+    "sharo",
+    "duval",
+    "decu"
+  ],
+  "bots": {
+    "cupsey": {
+      "color": "#33c6ff",
+      "style": "Fresh launches",
+      "line": "Hunts coins under three days old that already have real liquidity and real buyers. Fast in, fast out.",
+      "every": 10,
+      "maxPos": 8,
+      "stop": 25,
+      "take": 60,
+      "maxOpen": 5,
+      "maxHoldH": 24,
+      "slipBps": 300,
+      "maxImpact": 3,
+      "rules": {
+        "ageMaxH": 72,
+        "mcapMin": 60000,
+        "mcapMax": 1000000,
+        "liqMin": 20000,
+        "organicMin": 30,
+        "topMax": 60
+      },
+      "score": "fresh",
+      "scoreLine": "organic score x buy pressure (1h) x freshness"
+    },
+    "cented": {
+      "color": "#a98bff",
+      "style": "Momentum",
+      "line": "Only buys what is already running: up 10% in the hour with organic volume behind it. Tight stop.",
+      "every": 15,
+      "maxPos": 10,
+      "stop": 15,
+      "take": 35,
+      "maxOpen": 4,
+      "maxHoldH": 12,
+      "slipBps": 200,
+      "maxImpact": 2,
+      "rules": {
+        "mcapMin": 500000,
+        "liqMin": 50000,
+        "organicMin": 50,
+        "ch1hMin": 10,
+        "ch5mMin": -5
+      },
+      "score": "momentum",
+      "scoreLine": "1h change x organic score x volume (1h, capped)"
+    },
+    "sharo": {
+      "color": "#ff5a1f",
+      "style": "Low caps",
+      "line": "Sits in $100K to $1M coins with 300+ holders and room to grow. Patient: wide stop, big target.",
+      "every": 30,
+      "maxPos": 7,
+      "stop": 30,
+      "take": 80,
+      "maxOpen": 6,
+      "maxHoldH": 72,
+      "slipBps": 300,
+      "maxImpact": 3,
+      "rules": {
+        "mcapMin": 100000,
+        "mcapMax": 1000000,
+        "liqMin": 25000,
+        "holdersMin": 300,
+        "organicMin": 30
+      },
+      "score": "lowcap",
+      "scoreLine": "organic score x holder growth (1h) x buy pressure (1h)"
+    },
+    "duval": {
+      "color": "#ff5ca8",
+      "style": "Mid caps",
+      "line": "$1M to $50M coins that trade hard for their size. Bigger positions, tighter risk.",
+      "every": 60,
+      "maxPos": 15,
+      "stop": 12,
+      "take": 25,
+      "maxOpen": 4,
+      "maxHoldH": 168,
+      "slipBps": 100,
+      "maxImpact": 1,
+      "rules": {
+        "mcapMin": 1000000,
+        "mcapMax": 50000000,
+        "liqMin": 100000,
+        "organicMin": 60
+      },
+      "score": "midcap",
+      "scoreLine": "organic score x turnover (24h volume / market cap) x trend (24h)"
+    },
+    "decu": {
+      "color": "#9cff3d",
+      "style": "Blue chips",
+      "line": "Only the largest Solana tokens, a month old or more. Buys dips once they turn up. Every four hours.",
+      "every": 240,
+      "maxPos": 25,
+      "stop": 8,
+      "take": 15,
+      "maxOpen": 3,
+      "maxHoldH": 336,
+      "slipBps": 50,
+      "maxImpact": 0.5,
+      "rules": {
+        "mcapMin": 50000000,
+        "liqMin": 1000000,
+        "organicMin": 60,
+        "ageMinH": 720,
+        "ch1hMin": 0
+      },
+      "score": "dip",
+      "scoreLine": "organic score x size of the 24h dip, once the hour is green"
+    }
+  },
+  "fleet": {
+    "color": "#ff5a1f",
+    "style": "All five",
+    "line": "All five at once. Capital splits evenly; each clanker trades its own fifth by its own rules."
+  },
+  "exclude": [
+    "So11111111111111111111111111111111111111112",
+    "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+    "2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo",
+    "USD1ttGY1N17NEEHLmELoaybftRBUSErhqYiQzvEmuB",
+    "mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So",
+    "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn",
+    "bSo13r4TkiE4KumL71LsHTPpL2euBYLFx6h9HP3piy1",
+    "jupSoLaHXQiZZTSfEWMTRRgpnyFm8f6sZdosWBjx93v",
+    "5oVNBeEEQvYi1cX3ir8Dx5n1P7pdxydbGF2X4TxVusJm",
+    "3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh",
+    "7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs",
+    "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij"
+  ]
+}
