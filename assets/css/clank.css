@@ -134,7 +134,7 @@ main,.nav,.page{position:relative;z-index:1}
 .fact .tag{display:block;margin-top:16px}
 
 /* ---------------------------------------------------------------- 02: the rails (pinned horizontal track) */
-.rails{padding:120px 0 0;overflow:hidden}
+.rails{padding:clamp(16px,3vh,40px) 0 0;overflow:hidden}
 .rails-pin{position:relative;height:100vh;display:flex;flex-direction:column;justify-content:center;padding-top:var(--nav);box-sizing:border-box}
 .rails-head{display:flex;justify-content:space-between;align-items:flex-end;gap:30px;margin-bottom:34px}
 .rails-head .lede{margin-top:14px;max-width:52ch}
@@ -507,7 +507,7 @@ textarea.inp{height:76px;padding:11px 13px;resize:vertical;line-height:1.5}
 @media (max-width:720px){
   :root{--g:16px;--nav:58px}
   body{font-size:14.5px}
-  .sec{padding:64px 0}.rails{padding-top:64px}
+  .sec{padding:64px 0}.rails{padding-top:24px}
   .hero{padding-top:calc(var(--nav) + 10px)}
   .hero .h1{font-size:clamp(27px,8.5vw,44px)}
   .brand{height:44px}
