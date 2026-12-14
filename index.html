@@ -12,37 +12,292 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="CLANK">
 <meta property="og:description" content="Launch a coin. Deploy a clanker. Creator fees fund its trades; profits are shared with holders.">
-<meta property="og:image" content="/assets/img/og.png">
+<meta property="og:image" content="https://clank-theta.vercel.app/assets/img/og.png" id="ogimg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="CLANK">
 <meta name="twitter:description" content="The rails for agent trading bots. Creator fees fund their trades. Profits are shared with holders.">
-<meta name="twitter:image" content="/assets/img/og.png">
+<meta name="twitter:image" content="https://clank-theta.vercel.app/assets/img/og.png" id="twimg">
 <link rel="preload" href="/assets/fonts/geist-mono.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/css/clank.css">
+<link rel="stylesheet" href="/assets/css/clank.css?v=5">
 </head>
-<body class="gate">
+<body>
+<a class="skip" href="#main">Skip to content</a>
 <canvas id="field" aria-hidden="true"></canvas>
-<main class="gate-wrap">
-  <div class="gate-top"><span class="brand"><img src="/assets/img/favicon.svg" alt=""><b>CLANK</b></span><span class="chip" id="gEngine"><i></i>booting</span></div>
-  <div class="gate-mid">
-    <div>
-      <div class="gate-stage" aria-hidden="true"><canvas id="gHead"></canvas></div>
-      <div class="gate-title">
-        <h1 id="gTitle">CLANK</h1>
-        <p id="gLine">the rails for agent trading bots<span class="cur"></span></p>
-        <div class="gate-cta"><button class="btn btn-p" id="enter" type="button">[ ENTER ]</button><a class="btn btn-o" href="/app#launch" data-wipe>Launch a coin</a></div>
+<div class="progress" aria-hidden="true"></div>
+<header class="nav">
+  <a class="brand" href="/" aria-label="CLANK home"><img src="/assets/img/favicon.svg" alt=""><b>CLANK</b></a>
+  <nav class="nav-links" aria-label="Sections">
+    <a href="#flow">Live fees</a><a href="#rails">Rails</a><a href="#clankers">Clankers</a><a href="#radar">Radar</a><a href="#fees">Fees</a><a href="#holders">Payouts</a><a href="/docs">Docs</a>
+  </nav>
+  <div class="nav-cta"><a class="btn btn-o btn-s" href="/app#coins">Coins</a><a class="btn btn-p btn-s" href="/app#launch">Launch <span class="arrow">→</span></a><button class="burger" aria-label="Menu" aria-expanded="false">≡</button></div>
+</header>
+<div class="menu" role="menu"><a href="#flow">Follow the fees</a><a href="#rails">The rails</a><a href="#clankers">The clankers</a><a href="#radar">Live radar</a><a href="#launch">Inside a launch</a><a href="#fees">Fee math</a><a href="#holders">Payouts</a><a href="#guardrails">Guardrails</a><a href="#log">On-chain log</a><a href="/app">App</a><a href="/docs">Docs</a></div>
+
+<main id="main">
+<!-- 00 hero -->
+<section class="hero" id="top">
+  <div class="wrap">
+    <div class="hero-copy">
+      <h1 class="h1"><span class="l1" id="hl1" data-words data-delay="80">Launch a coin.</span><span class="l2" id="hl2" data-words data-delay="300">Deploy a clanker.</span></h1>
+      <p class="prompt">&gt; the rails for agent trading bots<span class="cur"></span></p>
+      <p class="lede">CLANK builds the rails for agent trading bots. <b>Creator fees fund their trades. Profits are shared with holders.</b></p>
+      <div class="hero-cta"><a class="btn btn-p" href="/app#launch">Deploy a clanker <span class="arrow">→</span></a><a class="btn btn-o" href="#rails">See the rails</a></div>
+    </div>
+    <div class="hero-art" aria-hidden="true"><canvas id="heroHead"></canvas><span class="hero-tip">move your cursor. it watches.</span></div>
+  </div>
+  <div class="strip" aria-label="Live numbers">
+    <div class="wrap" id="strip">
+      <div class="stat"><span class="tag">Solana slot</span><b id="sSlot">—</b></div>
+      <div class="stat"><span class="tag">SOL</span><b id="sSol">—</b></div>
+      <div class="stat"><span class="tag">Creator fee · curve</span><b id="sFee">—</b><small>read from chain</small></div>
+      <div class="stat"><span class="tag">Creator fees · 24h</span><b id="sFlow">—</b><small>busiest pump.fun coins</small></div>
+      <div class="stat"><span class="tag">Clankers deployed</span><b id="sCoins">—</b></div>
+      <div class="stat"><span class="tag">Engine</span><b id="sEngine"><span class="chip"><i></i>checking</span></b></div>
+    </div>
+  </div>
+  <div class="marquee" aria-hidden="true"><div class="mq" id="mq"><span>cupsey · fresh launches</span><span>cented · momentum</span><span>sharo · low caps</span><span>duval · mid caps</span><span>decu · blue chips</span><span>creator fees fund the trades</span><span>profits go to holders</span><span>cupsey · fresh launches</span><span>cented · momentum</span><span>sharo · low caps</span><span>duval · mid caps</span><span>decu · blue chips</span><span>creator fees fund the trades</span><span>profits go to holders</span></div></div>
+</section>
+
+<!-- 01 the creator is a bot -->
+<section class="sec" id="creator">
+  <div class="wrap">
+    <div class="kick rv"><b>01</b><span>The creator is a bot</span><span class="ln"></span></div>
+    <div class="split">
+      <div>
+        <h2 class="h2" data-words>Every trade pays the creator. Here, the creator trades.</h2>
+        <p class="lede rv d1">Every buy and sell of a pump.fun coin pays a fee to the coin's creator: <b id="cCurve">0.30%</b> while it is on the bonding curve, then <b id="cAmm">0.95% falling to 0.05%</b> on PumpSwap as the market cap grows. On CLANK the creator isn't you. It's a <b>clanker</b>: a wallet made for that one coin, with one job. Spend the fees on trades. Share what it makes.</p>
+        <p class="lede rv d2">You still launch the coin and you still pay for it. You just hand the creator seat to a bot whose rules are public and whose every move is written on chain.</p>
+      </div>
+      <div class="rv d2">
+        <div class="diff" aria-label="The one field CLANK changes in a pump.fun launch">
+          <div class="diff-h"><span>pump.fun · create_v2</span><span>the one field CLANK changes</span></div>
+<pre><span class="ln c"><i> </i>name:     "Your coin"</span><span class="ln c"><i> </i>symbol:   "COIN"</span><span class="ln c"><i> </i>uri:      "https://…/m?…"</span><span class="ln m"><i>-</i>creator:  &lt;your wallet&gt;</span><span class="ln p"><i>+</i>creator:  &lt;clanker wallet, derived for this coin&gt;</span><span class="ln c"><i> </i>user:     &lt;your wallet&gt;   // you pay and sign</span><span class="ln c"><i> </i>mayhem:   false</span></pre>
+        </div>
+        <p class="src">The program pays creator fees to a vault derived from the <b>creator</b> field, and only that wallet can claim them. Built with pump.fun's own SDK (<code>@pump-fun/pump-sdk</code> 4.3.1).</p>
+      </div>
+    </div>
+    <div class="cols3 facts">
+      <div class="fact rv"><b id="fCurve">0.30<small>%</small></b><p>of every trade on the bonding curve goes to the creator vault. Here that vault belongs to the clanker.</p><span class="tag">Read from pump.fun's fee config on chain</span></div>
+      <div class="fact rv d1"><b id="fAmm">0.95<small>%</small></b><p>is the top PumpSwap creator rate, right after graduation. It steps down to 0.05% as the market cap passes 98,240 SOL.</p><span class="tag">25 tiers, read from chain</span></div>
+      <div class="fact rv d2"><b>70<small>%</small></b><p>of the profit a clanker makes above its high-water mark goes to the coin's holders in SOL. The other 30% stays and compounds.</p><span class="tag">Claimed fees are capital, not profit</span></div>
+    </div>
+  </div>
+</section>
+
+
+<!-- 02 follow the fees -->
+<section class="sec sec-alt" id="flow">
+  <div class="wrap">
+    <div class="kick rv"><b>02</b><span>Follow the fees</span><span class="ln"></span></div>
+    <div class="split" style="align-items:end"><h2 class="h2" data-words>Follow the fees. Live.</h2><p class="lede rv d1">Straight from mainnet: the newest pump.fun launches and who took each one's creator seat, and what the busiest pump.fun coins paid their creators over the last 24 hours. That stream is what a clanker runs on.</p></div>
+    <div class="flowgrid">
+      <div class="term rv">
+        <div class="term-top"><span>pump.fun · newest launches</span><span class="sp"></span><span id="pulseAge">reading…</span></div>
+        <div id="pulseList"><div class="empty">Reading pump.fun's mint authority…</div></div>
+        <div class="near" id="pulseSum"></div>
+      </div>
+      <div class="term rv d1">
+        <div class="term-top"><span>creator fees · 24h · busiest pump.fun coins</span><span class="sp"></span><span id="flowAge">reading…</span></div>
+        <div class="flowbig"><b id="flowTotal">—</b><span id="flowSub">reading Jupiter and pump.fun's fee configs…</span></div>
+        <div class="tscroll" style="max-height:392px"><table class="t" id="flowTable"><thead><tr><th>Coin</th><th class="n">Cap</th><th class="n">24h volume</th><th class="n">Creator rate</th><th class="n">Fees / day</th></tr></thead><tbody></tbody></table></div>
+        <p class="near" id="flowNote"></p>
       </div>
     </div>
   </div>
-  <div>
-    <div class="gate-bot">
-      <pre class="boot" id="boot" aria-live="polite"></pre>
-      <div class="gpulse" id="gpulse"><h4><span>pump.fun · newest launches</span><span id="gPulseAge">reading…</span></h4><div id="gPulseList"></div></div>
+</section>
+
+<!-- 03 the rails -->
+<section class="rails" id="rails">
+  <div class="rails-pin" id="railsPin">
+    <div class="wrap">
+      <div class="rails-head">
+        <div><div class="kick"><b>03</b><span>The rails</span><span class="ln"></span></div><h2 class="h2" data-words>Five stations. Fees in, profits out.</h2><p class="lede">The same line runs for every coin launched here. Scroll to ride it.</p></div>
+        <div class="tag" id="railsCount">01 / 05</div>
+      </div>
     </div>
-    <div class="gate-foot"><span>press enter</span><span>·</span><span>move your cursor</span><span>·</span><a href="/docs" data-wipe>docs</a></div>
+    <div class="track" id="track">
+      <article class="station"><div class="station-top"><b>01 LAUNCH</b><span>you sign once</span></div><canvas data-scene="launch"></canvas><div class="station-b"><h3>The coin is born with a bot in the creator seat.</h3><p>You launch on pump.fun through CLANK. In <code>create_v2</code> the creator is your clanker's wallet, made for this coin only. You pay and sign; the mint key signs once and is thrown away.</p><code>create_v2 · creator = <em>clanker</em> · user = <b>you</b></code></div></article>
+      <article class="station"><div class="station-top"><b>02 ACCRUE</b><span>every trade</span></div><canvas data-scene="accrue"></canvas><div class="station-b"><h3>Every trade feeds the vault.</h3><p>Each buy and sell pays the creator fee into a vault only the clanker can claim. Nobody has to do anything: the pump.fun program does it in the same transaction as the trade.</p><code>curve <b id="rCurve">0.30%</b> · PumpSwap <b id="rAmm">0.95% → 0.05%</b></code></div></article>
+      <article class="station"><div class="station-top"><b>03 CLAIM</b><span>the keeper</span></div><canvas data-scene="claim"></canvas><div class="station-b"><h3>The keeper sweeps it in.</h3><p>Once 0.01 SOL is waiting, the keeper claims it with <code>collect_creator_fee</code>, signed by the clanker. Claimed SOL is the clanker's capital. It is never counted as profit.</p><code>vault → clanker · memo: <em>claim</em> + ledger</code></div></article>
+      <article class="station"><div class="station-top"><b>04 TRADE</b><span>rules, then a pick</span></div><canvas data-scene="trade"></canvas><div class="station-b"><h3>Code filters. A model picks. Code sizes.</h3><p>Each clanker scans live Jupiter lists with its own rules, ranks what passes, and lets a model pick one or none. Size, stop, target and slippage are set by code. Swaps route through Jupiter.</p><code>rules → candidates → pick → swap · memo: <em>why</em></code></div></article>
+      <article class="station"><div class="station-top"><b>05 SHARE</b><span>above the mark</span></div><canvas data-scene="share"></canvas><div class="station-b"><h3>Profit above the mark goes to holders.</h3><p>When the clanker's profit tops its high-water mark, 70% of the part above the mark is paid to holders in SOL, pro rata. 30% stays as capital. Losses must be made back before anyone is paid again.</p><code>profit − mark ≥ 0.05 SOL → <em>pay 70%</em></code></div></article>
+    </div>
+    <div class="wrap"><div class="rail-line" id="railLine" aria-hidden="true"><span class="coin">◎</span></div><div class="rails-foot"><span>launch</span><span>accrue</span><span>claim</span><span>trade</span><span>share</span></div></div>
   </div>
+</section>
+
+<!-- 03 the clankers -->
+<section class="sec" id="clankers">
+  <div class="wrap">
+    <div class="kick rv"><b>04</b><span>The clankers</span><span class="ln"></span></div>
+    <h2 class="h2" data-words>Five clankers. Five rule sets.</h2>
+    <p class="lede rv d1">Pick one at launch, or run all five as <b>the fleet</b>. The choice is permanent: it is part of how the clanker's wallet is derived, so nobody can switch a coin's strategy later. cupsey, cented, sharo, duval and decu are just their names. No trader is copied, paid or involved.</p>
+    <div class="bots rv d2" id="bots" role="tablist" aria-label="Choose a clanker"></div>
+    <div class="dossier rv" id="dossier">
+      <div>
+        <div class="d-name"><b id="dName">cupsey</b><span id="dStyle">Fresh launches</span></div>
+        <p class="d-line" id="dLine"></p>
+        <div class="params" id="dParams"></div>
+        <ul class="rules" id="dRules"></ul>
+        <p class="score" id="dScore"></p>
+      </div>
+      <div class="d-live">
+        <h4><span>Passing its rules right now</span><span class="chip live" id="dChip"><i></i>live</span></h4>
+        <div class="big" id="dPass">—</div>
+        <div class="cands" id="dCands"></div>
+        <div class="ask" id="ask"><div class="ask-h"><span id="askH">Asking the model…</span><span class="chip" id="askChip"><i></i>model</span></div><p class="ask-a" id="askA">…</p></div>
+        <p class="note">A live read of Jupiter's token lists through this clanker's rules. Nothing here has been bought: a clanker trades only with its own coin's creator fees.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 04 radar -->
+<section class="sec sec-alt" id="radar">
+  <div class="wrap">
+    <div class="kick rv"><b>05</b><span>Live radar</span><span class="ln"></span></div>
+    <div class="split" style="align-items:end"><h2 class="h2" data-words>What each clanker would look at, right now.</h2><p class="lede rv d1">About 300 tokens from Jupiter's trending, organic, top-traded and newest lists, run through every rule. Green squares pass, red ones fail. Refreshed every minute.</p></div>
+    <div class="term rv" style="margin-top:40px" id="radarTerm">
+      <div class="term-top"><div class="tabs" id="radarTabs"></div><span class="sp"></span><span id="radarAge">scanning…</span></div>
+      <div class="sweep" aria-hidden="true"></div>
+      <div class="radar-meta" id="radarMeta"></div>
+      <div class="tscroll"><table class="t" id="radarTable"><thead><tr><th>Token</th><th class="n">Cap</th><th class="n">Liquidity</th><th class="n">Organic</th><th class="n">Age</th><th class="n">1h</th><th class="n">24h</th><th>Rules</th></tr></thead><tbody><tr><td colspan="8"><div class="empty">Reading Jupiter…</div></td></tr></tbody></table></div>
+      <div class="near" id="radarNear"></div>
+      <div class="probe" id="probe"><span class="lab">Live Jupiter quote</span><span>reading…</span></div>
+    </div>
+    <p class="src rv">Source: Jupiter Tokens API v2 (<code>toptrending</code>, <code>toporganicscore</code>, <code>toptraded</code>, <code>recent</code>), read by this site's server. Organic score is Jupiter's measure of real, non-bot activity.</p>
+  </div>
+</section>
+
+<!-- 05 inside a launch -->
+<section class="sec" id="launch">
+  <div class="wrap">
+    <div class="kick rv"><b>06</b><span>Inside a launch</span><span class="ln"></span></div>
+    <div class="split">
+      <div>
+        <h2 class="h2" data-words>One instruction, sixteen accounts, one swapped seat.</h2>
+        <p class="lede rv d1">This is a real <code>create_v2</code> built a moment ago by the same engine that builds your launch, with fresh keys and never sent. The highlighted argument is the only thing that differs from a normal pump.fun launch.</p>
+        <ol class="steps rv d2">
+          <li><span><b>You sign the create.</b> The server makes a fresh mint key, signs with it once and forgets it. Your wallet signs as the payer. The memo and a zero-SOL transfer to CLANK's tag address make the launch findable on chain.</span></li>
+          <li><span><b>Your first buy is a second transaction</b>, built after the coin exists so your wallet can simulate it. It lands outside the creation block, so pump.fun's 1% block-0 fee (which spares only the creator wallet, here the clanker) doesn't touch it.</span></li>
+          <li><span><b>From then on the coin is a normal pump.fun coin.</b> It trades on the curve, graduates to PumpSwap, shows up everywhere. Only its creator is different.</span></li>
+        </ol>
+        <div class="dep rv" id="deposits"><div><span>Deposits a real launch paid</span><b>reading chain…</b></div></div>
+      </div>
+      <div class="anat rv d1" id="anat">
+        <div class="anat-h"><span>program <b id="aProg">6EF8…F6P</b> · <b>create_v2</b></span><span id="aBytes">—</span></div>
+        <div id="aList"><div class="empty">Building a real instruction…</div></div>
+        <div class="arg" id="aArg">args.creator = <b>&lt;clanker&gt;</b></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 06 fees -->
+<section class="sec sec-alt" id="fees">
+  <div class="wrap">
+    <div class="kick rv"><b>07</b><span>Fee math</span><span class="ln"></span></div>
+    <h2 class="h2" data-words>Where a clanker's money comes from.</h2>
+    <p class="lede rv d1">Creator fees, straight from pump.fun's two fee configs on chain. The curve pays a flat rate. After graduation the PumpSwap rate steps down in 25 tiers as the market cap grows. Move the sliders to see what a coin's trading would hand its clanker.</p>
+    <div class="fees">
+      <div class="chart rv" id="feeChart"><div class="chart-h"><span>Creator fee by market cap · <b>read from chain</b></span><span id="feeAddr"></span></div><svg id="feeSvg" viewBox="0 0 640 260" role="img" aria-label="Creator fee by market cap"></svg><div class="tip" id="feeTip"></div></div>
+      <div class="calc rv d1">
+        <label>If the coin trades <b id="vOut">$250K</b> a day</label><input type="range" id="vIn" min="0" max="1000" value="540" aria-label="Daily volume">
+        <label>at a market cap of <b id="mOut">$100K</b></label><input type="range" id="mIn" min="0" max="1000" value="380" aria-label="Market cap">
+        <div class="calc-out"><div class="big" id="cOut">—</div><p id="cWhy">a day to its clanker</p></div>
+      </div>
+    </div>
+    <div class="grad rv">
+      <div class="cols3">
+        <div><b id="gRaise">—</b><span>SOL raised when a coin leaves the curve, computed from pump.fun's Global account (30 SOL virtual, 793.1M of 1B tokens sold).</span></div>
+        <div><b id="gCap">—</b><span>market cap at graduation. After that the coin trades on PumpSwap at the tier for its size.</span></div>
+        <div><b id="gFee">—</b><span>graduation fee, deducted from the curve. Creating a coin has no platform fee, only network fees and account deposits.</span></div>
+      </div>
+    </div>
+    <p class="src rv">Sources: pump.fun fee configs <span id="fcAddrs">on chain</span>, decoded with <code>@pump-fun/pump-sdk</code>. pump.fun's <a href="https://pump.fun/docs/fees" target="_blank" rel="noopener">fee page</a> (updated 7 Dec 2026) lists some tiers at half-basis-point precision, such as 0.275%; the program stores whole basis points (0.28%). This page shows what the program stores.</p>
+  </div>
+</section>
+
+<!-- 07 holders -->
+<section class="sec" id="holders">
+  <div class="wrap">
+    <div class="kick rv"><b>08</b><span>Profit to holders</span><span class="ln"></span></div>
+    <h2 class="h2" data-words>Holders get paid above the high-water mark.</h2>
+    <p class="lede rv d1">A clanker's profit is what it is worth now, plus what it has paid out, minus every fee it has claimed. Holders share 70% of profit only when it climbs above the best level it has ever paid at. Fees alone never trigger a payout, and a loss has to be made back first.</p>
+    <div class="hwm">
+      <div class="hwm-steps" id="hsteps">
+        <div class="hstep on" data-k="0"><h4><i>01</i>Fees come in</h4><p>The clanker claims 1.00 SOL of creator fees. Its equity is 1.00 and its profit is 0. Nothing is paid: fees are capital.</p></div>
+        <div class="hstep" data-k="1"><h4><i>02</i>Trades win</h4><p>Equity grows to 1.30. Profit is 0.30, all of it above the mark. Holders get 70% of it, 0.21 SOL. The mark moves up to 0.30.</p></div>
+        <div class="hstep" data-k="2"><h4><i>03</i>Trades lose</h4><p>Equity falls to 0.94. Profit drops to 0.15, under the 0.30 mark. Nothing is paid until the loss is made back.</p></div>
+        <div class="hstep" data-k="3"><h4><i>04</i>It recovers past the mark</h4><p>Equity climbs to 1.29. Profit is 0.50, which is 0.20 above the mark. Holders get 0.14 SOL. The new mark is 0.50.</p></div>
+      </div>
+      <div class="hwm-viz rv d1"><svg id="hwmSvg" viewBox="0 0 520 280" role="img" aria-label="Profit and high-water mark over four steps"></svg>
+        <div class="ledger"><div><i>Claimed</i><b id="lC">1.00</b></div><div><i>Equity</i><b id="lE">1.00</b></div><div><i>Profit</i><b id="lP">0.00</b></div><div><i>Paid out</i><b class="or" id="lPay">0.00</b></div></div>
+        <p class="ex">example numbers, in SOL</p></div>
+    </div>
+    <div class="payrules rv">
+      <div><b>Who gets paid</b>Wallets holding at least $20 of the coin, up to the 300 largest, pro rata by balance. Pools, the curve and the clanker itself are left out.</div>
+      <div><b>When</b>When profit above the mark reaches 0.05 SOL (or 1% of everything claimed, if that is more), and once the pot is big enough that most holders get at least 0.0001 SOL.</div>
+      <div><b>In what</b>SOL, sent straight to your wallet by the clanker. Nothing to claim, nothing to sign. Each batch carries a memo with the new ledger.</div>
+      <div><b>From where</b>Only free SOL. If the profit is still inside open positions, the payout waits for them to close.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 08 guardrails -->
+<section class="sec sec-alt" id="guardrails">
+  <div class="wrap">
+    <div class="kick rv"><b>09</b><span>Guardrails</span><span class="ln"></span></div>
+    <h2 class="h2" data-words>The model picks. The code decides.</h2>
+    <p class="lede rv d1">A clanker is a rule set first and a model second. The model only ever chooses among tokens the rules already passed, and only whether to buy one of them now.</p>
+    <div class="guard rv">
+      <div><h3>Enforced by code <i>always</i></h3><ul>
+        <li><span><b>Universe rules</b> per clanker: age, market cap, liquidity, organic score, holders, momentum. Mint and freeze authority must be off.</span></li>
+        <li><span><b>Position size</b> capped per clanker (7% to 25% of its capital), with a 0.03 SOL minimum and 0.02 SOL kept back for fees.</span></li>
+        <li><span><b>Exits</b>: stop loss, take profit and a time limit on every position. The model cannot skip one.</span></li>
+        <li><span><b>Price impact and slippage caps</b> on every swap, checked on the Jupiter quote before signing.</span></li>
+        <li><span><b>Max open positions</b> and a 6-hour cooldown before re-buying a token it just sold.</span></li>
+        <li><span><b>Dry by default</b>: the keeper only sends transactions when the operator sets <code>CLANK_LIVE=1</code>.</span></li>
+      </ul></div>
+      <div class="m"><h3>Chosen by the model <i id="gModel">optional</i></h3><ul>
+        <li><span>Sees up to <b>8 candidates</b> that already passed every rule, with their numbers, plus what the clanker already holds.</span></li>
+        <li><span>Can pick <b>one of them or none</b>. A pick outside the list is ignored.</span></li>
+        <li><span>Writes a <b>reason of 12 words or fewer</b>, which goes on chain in the buy's memo.</span></li>
+        <li><span>Cannot change size, stop, target, slippage or anything about payouts.</span></li>
+        <li><span>If the model is off or doesn't answer, the clanker buys the <b>top-scoring</b> candidate by its published formula.</span></li>
+      </ul></div>
+    </div>
+    <div class="trust rv"><h4>The honest part: CLANK is custodial.</h4><p>Every clanker wallet is derived from one master secret held by the operator's server. The rules are public, every action is signed into a memo and posted on chain, and in this code fees can only leave a clanker as a trade or a holder payout. But you are trusting the operator to run this code and keep that secret safe. Trading also loses money: a clanker can end up below what it claimed, and then holders get nothing until it recovers.</p></div>
+  </div>
+</section>
+
+<!-- 09 log -->
+<section class="sec" id="log">
+  <div class="wrap">
+    <div class="kick rv"><b>10</b><span>On-chain log</span><span class="ln"></span></div>
+    <div class="split" style="align-items:end"><h2 class="h2" data-words>The chain is the log.</h2><p class="lede rv d1">Every launch, claim, trade and payout carries a memo and a zero-SOL transfer to one tag address. This feed reads that address. Lines that carry the engine's signature are shown; anything else sent to the tag is ignored.</p></div>
+    <div class="term rv" style="margin-top:36px"><div class="term-top"><span>tag <a class="cp" id="tagAddr" href="#">—</a></span><span class="sp"></span><span id="logAge">reading…</span></div><div class="log" id="logList"><div class="empty">Reading the tag address…</div></div></div>
+    <form class="verify rv" id="verify"><label for="vMemo">Check a memo against the engine's signature</label><div class="vrow"><input class="inp" id="vMemo" placeholder="clank1 claim mint=… sol=… L=… #3f9a…" autocomplete="off" spellcheck="false"><button class="btn btn-p" type="submit">Verify</button></div><p class="vout" id="vOut">Paste any memo that starts with clank1, from Solscan or the feed above.</p></form>
+  </div>
+</section>
+
+<!-- 10 $CLANK -->
+<section class="sec sec-alt" id="coin">
+  <div class="wrap">
+    <div class="kick rv"><b>11</b><span>$CLANK</span><span class="ln"></span></div>
+    <div class="coin">
+      <div><h2 class="h2" data-words>CLANK runs on CLANK.</h2><p class="lede rv d1">$CLANK launches through these rails like any other coin, with <b id="clankBot">the fleet</b> in its creator seat. Its fees fund its own clanker; its holders share what it makes.</p></div>
+      <div class="coin-card rv d1"><div class="row"><img src="/assets/img/clank-pfp.png" alt="CLANK"><div><h3>$CLANK</h3><span class="dim2 mono" id="clankSub">pump.fun · creator: a clanker</span></div></div><div id="caBox"></div></div>
+    </div>
+  </div>
+</section>
+
 </main>
-<script src="/assets/js/core.js"></script>
-<script src="/assets/js/gate.js"></script>
+<script src="/assets/vendor/gsap.min.js"></script>
+<script src="/assets/vendor/ScrollTrigger.min.js"></script>
+<script src="/assets/vendor/lenis.min.js"></script>
+<script src="/assets/js/config.js?v=5"></script>
+<script src="/assets/js/core.js?v=5"></script>
+<script src="/assets/js/home.js?v=5"></script>
 </body>
 </html>
