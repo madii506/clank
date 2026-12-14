@@ -89,8 +89,11 @@ function curveMath(g) { const V0 = BigInt(g.initialVirtualSolReserves.toString()
 async function prices(mints) { const outp = {}; const L = [...new Set(mints)].filter(Boolean); for (let i = 0; i < L.length; i += 50) { try { const j = await getJ(`${JUP}/price/v3?ids=${L.slice(i, i + 50).join(',')}`); for (const [k, v] of Object.entries(j || {})) if (v && v.usdPrice != null) outp[k] = +v.usdPrice; } catch { } } return outp; }
 const solUsd = () => memo('solusd', 30e3, async () => (await prices([SOL]))[SOL] || null);
 async function search(mints) { const o = {}; const L = [...new Set(mints)].filter(Boolean); for (let i = 0; i < L.length; i += 90) { const j = await getJ(`${JUP}/tokens/v2/search?query=${L.slice(i, i + 90).join(',')}`); for (const t of j || []) o[t.id] = t; } return o; }
-const LISTS = ['recent', 'toptrending/1h', 'toporganicscore/1h', 'toptraded/1h', 'toptrending/24h', 'toptraded/24h', 'toporganicscore/24h'];
-const universe = () => memo('universe', 90e3, async () => { const all = new Map(), lists = {}; for (const l of LISTS) { try { const j = await getJ(`${JUP}/tokens/v2/${l}${l === 'recent' ? '' : '?limit=100'}`); for (const t of j || []) if (t && t.id && !all.has(t.id)) all.set(t.id, t); lists[l] = (j || []).length; } catch (e) { lists[l] = 'failed: ' + e.message; } await sleep(200); }
+const LISTS = ['recent', 'toptrending/1h', 'toporganicscore/1h', 'toptraded/24h', 'toporganicscore/24h'];
+const listCache = new Map(); // each Jupiter list keeps its last good copy, so one 429 never empties a clanker's view
+async function fetchList(l) { const c = listCache.get(l); if (c && Date.now() - c.t < 110e3) return c; try { const j = await getJ(`${JUP}/tokens/v2/${l}${l === 'recent' ? '' : '?limit=100'}`); const v = { t: Date.now(), data: Array.isArray(j) ? j : [] }; listCache.set(l, v); return v; } catch (e) { if (c && Date.now() - c.t < 15 * 60e3) return { ...c, stale: true }; throw e; } }
+const universe = () => memo('universe', 100e3, async () => { const all = new Map(), lists = {};
+  for (const l of LISTS) { const had = listCache.get(l), fresh = had && Date.now() - had.t < 110e3; try { const v = await fetchList(l); for (const t of v.data) if (t && t.id && !all.has(t.id)) all.set(t.id, t); lists[l] = v.stale ? v.data.length + ' (kept from ' + Math.round((Date.now() - v.t) / 60000) + ' min ago)' : v.data.length; } catch (e) { lists[l] = 'failed: ' + e.message; } if (!fresh) await sleep(350); }
   if (!all.size) throw new Error('Jupiter did not return any token lists right now'); return { at: Date.now(), tokens: [...all.values()].map(norm), lists }; });
 function norm(t) { const s5 = t.stats5m || {}, s1 = t.stats1h || {}, s24 = t.stats24h || {}, created = (t.firstPool && t.firstPool.createdAt) || t.createdAt, a = t.audit || {};
   return { mint: t.id, symbol: clean(t.symbol, 16) || t.id.slice(0, 4), name: clean(t.name, 40), icon: t.icon || null, decimals: t.decimals ?? null, mcap: num(t.mcap ?? t.fdv), liq: num(t.liquidity), price: num(t.usdPrice), holders: num(t.holderCount),
@@ -319,14 +322,53 @@ const anatomy = () => memo('anatomy', 600e3, async () => { const P = pump(); con
   const args = { creator: clanker.toBase58(), creatorVault: P.creatorVaultPda(clanker).toBase58() };
   let real = null; try { real = await lastCreate(); } catch (e) { real = { error: e.message }; }
   return { program: P.PUMP_PROGRAM_ID.toBase58(), instruction: 'create_v2', dataBytes: ix.data.length, accounts, args, real }; });
-async function lastCreate() { const sigs = await rpc('getSignaturesForAddress', ['TSLvdd1pWpHVjahSpsvCXUbgwsL3JAcvokwaKt1eokM', { limit: 12 }]);
-  for (const s of sigs) { if (s.err) continue; const tx = await rpc('getTransaction', [s.signature, { encoding: 'json', maxSupportedTransactionVersion: 1, commitment: 'confirmed' }]); if (!tx || !tx.meta) continue; const logs = tx.meta.logMessages || []; if (!logs.some(l => /Instruction: CreateV2/.test(l))) continue;
-    const keys = tx.transaction.message.accountKeys.map(k => (typeof k === 'string' ? k : k.pubkey)); const pre = tx.meta.preBalances, post = tx.meta.postBalances; const created = [];
-    const names = pump().pumpIdl.instructions.find(i => i.name === 'create_v2').accounts.map(a => a.name), roleOf = {};
-    for (const ins of tx.transaction.message.instructions || []) { if (keys[ins.programIdIndex] !== pump().PUMP_PROGRAM_ID.toBase58()) continue; let d; try { d = Buffer.from(bs58.decode(ins.data)); } catch { continue; } if (d.subarray(0, 8).equals(Buffer.from([214, 144, 76, 236, 95, 139, 49, 180]))) (ins.accounts || []).forEach((ix, j) => { roleOf[keys[ix]] = names[j] || null; }); }
-    keys.forEach((k, i) => { if (pre[i] === 0 && post[i] > 0) created.push({ address: k, sol: sol(post[i]), role: roleOf[k] || null }); });
-    return { sig: s.signature, slot: tx.slot, time: tx.blockTime, feeSol: sol(tx.meta.fee), created, depositsSol: created.reduce((a, x) => a + x.sol, 0), version: tx.version }; }
+const MINT_AUTH = 'TSLvdd1pWpHVjahSpsvCXUbgwsL3JAcvokwaKt1eokM'; // pump.fun's mint authority: it signs into every pump.fun create
+async function lastCreate() { const P = pump(), names = P.pumpIdl.instructions.find(i => i.name === 'create_v2').accounts.map(a => a.name), PID = P.PUMP_PROGRAM_ID.toBase58(), DISC = Buffer.from([214, 144, 76, 236, 95, 139, 49, 180]);
+  const sigs = await rpc('getSignaturesForAddress', [MINT_AUTH, { limit: 20 }]);
+  for (const s of sigs) { if (s.err) continue; const tx = await rpc('getTransaction', [s.signature, { encoding: 'json', maxSupportedTransactionVersion: 1, commitment: 'confirmed' }]); if (!tx || !tx.meta) continue;
+    const keys = tx.transaction.message.accountKeys.map(k => (typeof k === 'string' ? k : k.pubkey)), roleOf = {}; let create = null;
+    for (const ins of tx.transaction.message.instructions || []) { if (keys[ins.programIdIndex] !== PID) continue; let d; try { d = Buffer.from(bs58.decode(ins.data)); } catch { continue; } if (d.subarray(0, 8).equals(DISC)) { create = ins; (ins.accounts || []).forEach((ix, j) => { roleOf[keys[ix]] = names[j] || null; }); } }
+    if (!create) continue; const pre = tx.meta.preBalances, post = tx.meta.postBalances;
+    const made = keys.map((k, i) => ({ address: k, role: roleOf[k] || null, i })).filter(x => pre[x.i] === 0 && post[x.i] > 0);
+    if (made.some(x => /mayhem/.test(x.role || ''))) continue; // mayhem-mode coins create extra accounts; CLANK coins never use mayhem
+    const mine = made.filter(x => ['mint', 'bonding_curve', 'associated_bonding_curve'].includes(x.role)); if (!mine.length) continue;
+    const infos = await conn.getMultipleAccountsInfo(mine.map(x => new PublicKey(x.address))); const created = [];
+    for (let i = 0; i < mine.length; i++) { const bytes = infos[i] ? infos[i].data.length : null; if (bytes == null) continue; created.push({ address: mine[i].address, role: mine[i].role, bytes, sol: sol(await rent(bytes)) }); }
+    return { sig: s.signature, slot: tx.slot, time: tx.blockTime, feeSol: sol(tx.meta.fee), created, depositsSol: created.reduce((a, x) => a + x.sol, 0), version: tx.version, note: 'rent deposits for the accounts create_v2 makes (mint, bonding curve, curve token account), at their current sizes' }; }
   return null; }
+
+// ---------------------------------------------------------------- live views that show the tech working on real data
+async function rpcBatch(calls) { try { const r = await rpcFetch(RPCS[0], { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(calls.map((c, i) => ({ jsonrpc: '2.0', id: i, method: c[0], params: c[1] }))) }); const j = await r.json(); if (!Array.isArray(j)) throw new Error('no batch'); const o = []; for (const x of j) o[x.id] = x.result || null; return o; }
+  catch { const o = []; for (const c of calls) o.push(await rpc(c[0], c[1]).catch(() => null)); return o; } }
+// the creator seat, live: the latest pump.fun creates, who paid, and who got the creator seat
+const pulse = () => memo('pulse', 20e3, async () => { const P = pump(), PID = P.PUMP_PROGRAM_ID.toBase58(), coder = P.getPumpProgram(conn).coder; const sigs = (await rpc('getSignaturesForAddress', [MINT_AUTH, { limit: 40 }])).filter(x => !x.err).slice(0, 16);
+  const txs = await rpcBatch(sigs.map(x => ['getTransaction', [x.signature, { encoding: 'json', maxSupportedTransactionVersion: 1, commitment: 'confirmed' }]])); const items = [];
+  txs.forEach((tx, i) => { if (!tx || !tx.meta || tx.meta.err) return; const keys = tx.transaction.message.accountKeys.map(k => (typeof k === 'string' ? k : k.pubkey)), logs = tx.meta.logMessages || [];
+    for (const ins of tx.transaction.message.instructions || []) { if (keys[ins.programIdIndex] !== PID) continue; let d; try { d = coder.instruction.decode(Buffer.from(bs58.decode(ins.data))); } catch { continue; } if (!d || !/^create/.test(d.name)) continue;
+      const payer = keys[0], creator = d.data.creator ? d.data.creator.toBase58() : null; items.push({ sig: sigs[i].signature, time: tx.blockTime || sigs[i].blockTime, name: clean(d.data.name, 32), symbol: clean(d.data.symbol, 12), mint: keys[ins.accounts[0]], payer, creator, seat: creator === payer ? 'payer' : 'other', mayhem: !!d.data.isMayhemMode, buys: logs.filter(l => /Instruction: Buy/.test(l)).length, version: tx.version }); break; } });
+  return { at: Date.now(), items, payerSeats: items.filter(x => x.seat === 'payer').length }; });
+// creator fees flowing right now: the busiest pump.fun coins' 24h volume times the creator rate for their market cap, read from chain
+function creatorRate(fc, capSol, gradSol) { const cur = fc.curve ? bpsOf(fc.curve.feeTiers.length ? fc.curve.feeTiers[0].fees : fc.curve.flatFees).creator : 30; if (capSol == null || !fc.amm) return { bps: cur, where: 'curve' }; if (capSol < gradSol) return { bps: cur, where: 'curve' };
+  let k = 0; fc.amm.feeTiers.forEach((t, i) => { if (capSol >= +t.marketCapLamportsThreshold.toString() / 1e9) k = i; }); return { bps: bpsOf(fc.amm.feeTiers[k].fees).creator, where: 'PumpSwap tier ' + (k + 1) }; }
+const flow = () => memo('flow', 120e3, async () => { const [U, su, fc, g] = await Promise.all([universe(), solUsd().catch(() => null), feeConfigs(), chainGlobal()]); const grad = curveMath(g).gradMcapSol;
+  const rows = U.tokens.filter(n => /pump$/.test(n.mint) && n.vol24h > 0 && n.mcap > 0).sort((a, b) => b.vol24h - a.vol24h).slice(0, 12).map(n => { const capSol = su ? n.mcap / su : null, r = creatorRate(fc, capSol, grad), usd = n.vol24h * r.bps / 1e4;
+    return tokenView(n, { vol24h: n.vol24h, bps: r.bps, where: r.where, feesUsd: usd, feesSol: su ? usd / su : null }); });
+  return { at: Date.now(), solUsd: su, rows, totalUsd: rows.reduce((a, x) => a + x.feesUsd, 0), totalSol: su ? rows.reduce((a, x) => a + x.feesUsd, 0) / su : null, note: '24h volume across all venues times the creator rate for each coin\'s market cap. Trades outside pump.fun and PumpSwap pay no creator fee, so this is an upper bound.' }; });
+// ask a clanker: the real model, the real candidates, nothing bought
+async function ask(q, req) { const b = ORDER.includes(q.bot) ? q.bot : 'cupsey'; return memo('ask:' + b, 300e3, async () => { const U = await universe(); const r = rank(b, U.tokens); const cands = r.pass.slice(0, CFG.ai.maxCandidates).map(x => x.n);
+  if (!cands.length) return { bot: b, at: Date.now(), candidates: [], pick: null, why: 'nothing passes its rules right now', model: null, error: null };
+  const ai = await aiPick(b, cands, [], req.headers['x-vercel-oidc-token']); const top = tokenView(cands[0], { score: +r.pass[0].score.toFixed(2) });
+  return { bot: b, at: Date.now(), candidates: cands.map(c => tokenView(c)), pick: ai && ai.pick ? tokenView(ai.pick) : null, why: ai && !ai.error ? ai.why : null, model: ai && !ai.error ? ai.model : null, error: !ai ? 'the model is switched off here' : ai.error || null, fallback: top }; }); }
+// probe: a live Jupiter quote for each clanker's top candidate, checked against its caps the way the keeper does before signing
+const probe = () => memo('probe', 90e3, async () => { const U = await universe(), size = 0.5, bots = {};
+  for (const b of ORDER) { const B = BOT[b], t = rank(b, U.tokens).pass[0]; if (!t) { bots[b] = null; continue; }
+    try { const q = await jupQuote(SOL, t.n.mint, lam(size), B.slipBps); const imp = +q.priceImpactPct * 100, labels = [...new Set((q.routePlan || []).map(x => x.swapInfo && x.swapInfo.label).filter(Boolean))];
+      bots[b] = { symbol: t.n.symbol, mint: t.n.mint, icon: t.n.icon, tokens: t.n.decimals != null ? +q.outAmount / 10 ** t.n.decimals : null, impactPct: imp, capPct: B.maxImpact, slipPct: B.slipBps / 100, pass: imp <= B.maxImpact, route: labels, hops: (q.routePlan || []).length };
+    } catch (e) { bots[b] = { symbol: t.n.symbol, mint: t.n.mint, error: e.message }; } await sleep(300); }
+  return { at: Date.now(), sizeSol: size, bots }; });
+// verify: does this memo carry the engine's signature?
+function verify(q) { let t = String(q.t || '').trim().slice(0, 700).replace(/^\[\d+\]\s*/, ''); if (!t) throw new Error('paste a memo that starts with clank1'); if (!MASTER()) return { configured: false, ok: false, why: 'the engine is not switched on here, so it cannot check signatures' };
+  const m = parseMemo(t); if (!m) return { configured: true, ok: false, why: 'that is not a CLANK memo (they start with clank1)' }; return { configured: true, ok: m.ok, op: m.op, kv: { ...m.kv }, why: m.ok ? 'signed by this engine' : 'the signature does not match: this line was not written by this engine' }; }
 
 // ---------------------------------------------------------------- stats: what the site shows everywhere
 function engineState() { return { configured: !!MASTER(), live: LIVE(), ai: AI_ON() ? MODEL() : null, keeper: !!(ENV.KEEPER_SECRET || ENV.CRON_SECRET), storage: !!ENV.BLOB_READ_WRITE_TOKEN, tag: TAG.toBase58() }; }
@@ -349,7 +391,12 @@ module.exports = async (req, res) => { const u = new URL(req.url, 'http://x'), q
   try { switch (a) {
     case 'stats': return out(res, 200, await stats(), 'public, max-age=10, s-maxage=20, stale-while-revalidate=60');
     case 'config': return out(res, 200, config(), 'public, max-age=60, s-maxage=300');
-    case 'radar': { const w = q.bot && (ORDER.includes(q.bot) || q.bot === 'all') ? q.bot : 'all'; return out(res, 200, await radar(w), 'public, max-age=30, s-maxage=60, stale-while-revalidate=180'); }
+    case 'radar': { const w = q.bot && (ORDER.includes(q.bot) || q.bot === 'all') ? q.bot : 'all'; return out(res, 200, await radar(w), 'public, max-age=30, s-maxage=90, stale-while-revalidate=600'); }
+    case 'pulse': return out(res, 200, await pulse(), 'public, max-age=10, s-maxage=20, stale-while-revalidate=60');
+    case 'flow': return out(res, 200, await flow(), 'public, max-age=60, s-maxage=120, stale-while-revalidate=600');
+    case 'ask': return out(res, 200, await ask(q, req), 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
+    case 'probe': return out(res, 200, await probe(), 'public, max-age=30, s-maxage=90, stale-while-revalidate=600');
+    case 'verify': return out(res, 200, verify(q));
     case 'meta': return out(res, 200, meta(q, host(req)), 'public, max-age=86400, s-maxage=31536000, immutable');
     case 'anatomy': return out(res, 200, await anatomy(), 'public, max-age=60, s-maxage=600');
     case 'coins': return out(res, 200, await coins(), 'public, max-age=10, s-maxage=20, stale-while-revalidate=60');
@@ -365,4 +412,4 @@ module.exports = async (req, res) => { const u = new URL(req.url, 'http://x'), q
     case 'keeper': return out(res, 200, await keeper(req, q));
     default: return out(res, 404, { error: 'unknown action' }); } }
   catch (e) { return out(res, e.status || 400, { error: String(e.message || e).slice(0, 300) }); } };
-module.exports._test = { parseMemo, signMemo, memoTexts, checks, rank, norm, SCORE, metaUri, meta, clankerKey, curveMath, hmac };
+module.exports._test = { parseMemo, signMemo, memoTexts, checks, rank, norm, SCORE, metaUri, meta, clankerKey, curveMath, hmac, creatorRate };
