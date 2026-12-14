@@ -8,7 +8,6 @@
 
   // ---------------------------------------------------------------- hero
   function hero() { var cv = $('#heroHead'); if (cv) K.clanker(cv, { assemble: 1.8, cells: K.MOBILE ? 52 : 64, scale: 0.96, churn: 0.014, glitch: 3.4 }); $$('.diff .ln').forEach(function (l, i) { l.style.setProperty('--i', i); });
-    if (!K.REDUCED) { setTimeout(function () { K.scramble($('#hl1'), 700); }, 80); setTimeout(function () { K.scramble($('#hl2'), 900); }, 380); }
     if (gsap && ST && !K.REDUCED && !K.MOBILE) { gsap.to('.hero-art', { yPercent: 18, scale: 0.92, opacity: 0.35, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
       gsap.to('.hero-copy', { yPercent: -10, opacity: 0.2, ease: 'none', scrollTrigger: { trigger: '.hero', start: '30% top', end: 'bottom top', scrub: true } }); } }
 
@@ -74,7 +73,7 @@
     $('#dParams').innerHTML = [['Looks every', B.every >= 60 ? (B.every / 60) + ' h' : B.every + ' min'], ['Max position', B.maxPos + '%'], ['Max open', B.maxOpen], ['Stop loss', '−' + B.stop + '%'], ['Take profit', '+' + B.take + '%'], ['Max hold', hrs(B.maxHoldH)]].map(function (p) { return '<div><i>' + p[0] + '</i><b>' + p[1] + '</b></div>'; }).join('');
     $('#dRules').innerHTML = rulesText(B.rules).map(function (r) { return '<li>' + esc(r) + '</li>'; }).join('');
     $('#dScore').innerHTML = 'Ranks what passes by <b>' + esc(B.scoreLine) + '</b>. Slippage cap ' + (B.slipBps / 100) + '%, price impact cap ' + B.maxImpact + '%.';
-    K.scramble($('#dName'), 500); live(); clearTimeout(askT); var c0 = ASK[b]; if (!(c0 && Date.now() - c0.t < 290e3) && $('#askA')) { $('#askH').textContent = 'Asking the model about ' + b + '\'s candidates…'; $('#askA').textContent = '…'; $('#askChip').className = 'chip'; $('#askChip').innerHTML = '<i></i>thinking'; } askT = setTimeout(function () { ask(b); }, 450); }
+    var dn = $('#dName'); dn.classList.remove('swap'); void dn.offsetWidth; dn.classList.add('swap'); live(); clearTimeout(askT); var c0 = ASK[b]; if (!(c0 && Date.now() - c0.t < 290e3) && $('#askA')) { $('#askH').textContent = 'Asking the model about ' + b + '\'s candidates…'; $('#askA').textContent = '…'; $('#askChip').className = 'chip'; $('#askChip').innerHTML = '<i></i>thinking'; } askT = setTimeout(function () { ask(b); }, 450); }
   function live() { var big = $('#dPass'), list = $('#dCands'); if (!RADAR) { big.innerHTML = '—'; list.innerHTML = '<div class="empty" style="padding:24px">Reading Jupiter…</div>'; return; }
     var R = RADAR.bots[BOT]; if (!R) return; big.innerHTML = R.passed + ' <small>of ' + R.scanned + ' tokens</small>';
     list.innerHTML = R.top.length ? R.top.slice(0, 4).map(function (t) { return '<div class="cand">' + K.icon(t) + '<div><b>' + esc(t.symbol) + '</b><small>' + usd(t.mcap) + ' cap · organic ' + t.organic + ' · ' + hrs(t.ageH) + '</small></div><div class="r"><b class="' + ((t.ch1h || 0) >= 0 ? 'ok' : 'bad') + '">' + pct(t.ch1h) + '</b><small>1h</small></div></div>'; }).join('') : '<div class="empty" style="padding:24px"><b>Nothing passes right now.</b>Its rules are strict on purpose. It waits.</div>'; }
@@ -164,11 +163,10 @@
     else box.innerHTML = '<div class="ca-pend"><b>The address isn\'t out yet.</b> It appears here and in the pinned post at the same moment. Anyone posting one before that is not us.</div>';
     var x = $('#xLink'); if (CFGS.x && x) { x.hidden = false; x.href = CFGS.x; x.target = '_blank'; x.rel = 'noopener'; } }
 
-  // ---------------------------------------------------------------- side rail: which station you're at
-  function railNav() { var rail = $('.rail'), links = $$('.rail a'), ids = links.map(function (a) { return a.getAttribute('data-s'); }); setTimeout(function () { rail.classList.add('on'); }, 1200);
-    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (!e.isIntersecting) return; var i = ids.indexOf(e.target.id); links.forEach(function (a, j) { a.classList.toggle('on', j === i); a.classList.toggle('done', j < i); });
-      $$('.nav-links a').forEach(function (a) { a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id); }); }); }, { rootMargin: '-45% 0px -50% 0px' });
-    ids.forEach(function (id) { var el = document.getElementById(id); if (el) io.observe(el); }); }
+  // ---------------------------------------------------------------- top nav: underline the section you're in
+  function navSpy() { if (!('IntersectionObserver' in window)) return; var links = $$('.nav-links a[href^="#"]');
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (!e.isIntersecting) return; links.forEach(function (a) { a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id); }); }); }, { rootMargin: '-45% 0px -50% 0px' });
+    $$('main > section[id]').forEach(function (el) { io.observe(el); }); }
 
   // ---------------------------------------------------------------- 02 follow the fees: newest pump.fun launches and what the busiest coins paid their creators
   var seen = {};
@@ -192,7 +190,7 @@
       else if (r.model) { H.textContent = b + ' passed'; chip.className = 'chip live'; chip.innerHTML = '<i></i>model answered'; type(A, 'Looked at ' + r.candidates.map(function (x) { return sym(x.symbol); }).slice(0, 4).join(', ') + ' and bought nothing: <q>' + esc(r.why) + '</q>' + ago); }
       else { H.textContent = b + '\'s pick by formula'; chip.className = 'chip off'; chip.innerHTML = '<i></i>' + (r.error ? 'model unavailable' : 'model off'); type(A, '<b>' + sym(r.fallback.symbol) + '</b> tops its score. The model didn\'t answer here' + (r.error ? ' (' + esc(String(r.error).slice(0, 60)) + ')' : '') + ', so the keeper would buy the top score.' + ago); } };
     if (c && Date.now() - c.t < 290e3) return show(c.r); H.textContent = 'Asking the model about ' + b + '\'s candidates…'; A.textContent = '…'; chip.className = 'chip'; chip.innerHTML = '<i></i>thinking';
-    K.get('ask', { bot: b }).then(function (r) { ASK[b] = { t: Date.now(), r: r }; show(r); }, function (e) { if (BOT === b) { H.textContent = 'Couldn\'t ask right now'; A.textContent = e.message; chip.className = 'chip err'; chip.innerHTML = '<i></i>offline'; } }); }
+    K.get('ask', { bot: b }).then(function (r) { ASK[b] = { t: Date.now(), r: r }; if (r.model && $('#gModel')) $('#gModel').textContent = 'answering: ' + r.model; show(r); }, function (e) { if (BOT === b) { H.textContent = 'Couldn\'t ask right now'; A.textContent = e.message; chip.className = 'chip err'; chip.innerHTML = '<i></i>offline'; } }); }
   function type(el, html) { if (K.REDUCED) { el.innerHTML = html; return; } var tmp = document.createElement('div'); tmp.innerHTML = html; var full = tmp.textContent, n = 0; el._ty = (el._ty || 0) + 1; var id = el._ty;
     (function f() { if (el._ty !== id) return; n = Math.min(full.length, n + 3); el.textContent = full.slice(0, n); if (n < full.length) setTimeout(f, 12); else el.innerHTML = html; })(); }
 
@@ -216,7 +214,8 @@
 
   // ---------------------------------------------------------------- go
   document.addEventListener('DOMContentLoaded', function () {
-    K.smooth(); hero(); rails(); railNav(); hwmInit(); coin(); verifyInit(); marqueeMotion(); arrivals(); K.reveals(); K.tilt('.station, .fact, .coin-card, .payrules > div, .bot');
+    // reveals first, and every part on its own: one failing part never leaves the page blank
+    [K.reveals, K.smooth, hero, rails, navSpy, hwmInit, coin, verifyInit, marqueeMotion, arrivals, function () { K.tilt('.station, .fact, .coin-card, .payrules > div, .bot'); }].forEach(function (f) { try { f(); } catch (e) { console.error(e); } });
     pulse(); flow(); loadProbe(); setInterval(function () { if (!document.hidden) pulse(); }, 20000); setInterval(function () { if (!document.hidden) flow(); }, 120000); setInterval(function () { if (!document.hidden) loadProbe(); }, 90000); setInterval(function () { if (!document.hidden) K.get('stats').then(function (s) { slotBase = { slot: s.slot, t: Date.now() }; }, function () { }); }, 30000);
     K.get('stats').then(fillStats, function (e) { $('#sEngine').innerHTML = chip(null); $('#feeSvg').innerHTML = '<text x="20" y="130" style="fill:#a6a6b0">chain read failed: ' + esc(e.message) + '</text>'; });
     K.get('config').then(function (c) { CONF = c; bots(); radarTabs(); loadRadar(); setInterval(function () { if (!document.hidden) loadRadar(); }, 60000); setInterval(ageTick, 5000); }, function () { $('#bots').innerHTML = '<div class="empty">The engine is unreachable right now.</div>'; });

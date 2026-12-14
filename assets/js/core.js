@@ -100,7 +100,9 @@
     function rs() { dpr = Math.min(window.devicePixelRatio || 1, 1.5); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px'; c.setTransform(dpr, 0, 0, dpr, 0, 0); cw = f * 0.62; chh = f * 1.55; cols = Math.ceil(W / cw); rows = Math.ceil(H / chh); }
     rs(); addEventListener('resize', rs);
     var last = 0, sy = 0; function fr(now) { requestAnimationFrame(fr); if (document.hidden || now - last < 70) return; last = now; var t = now / 1000; sy = (window.scrollY || 0) * 0.15;
-      c.clearRect(0, 0, W, H); c.font = '500 ' + f + 'px GeistMono, monospace'; c.textBaseline = 'top'; var px = pointer.x, py = pointer.y, R = MOBILE || !pointer.moved ? 0 : 170;
+      // the glow follows a moving pointer and fades out a second after it stops, so it never parks on top of the content
+      var idle = now - pointer.moved, fade = !pointer.moved ? 0 : Math.max(0, Math.min(1, 1 - (idle - 700) / 900));
+      c.clearRect(0, 0, W, H); c.font = '500 ' + f + 'px GeistMono, monospace'; c.textBaseline = 'top'; var px = pointer.x, py = pointer.y, R = MOBILE || fade <= 0 ? 0 : 150 * fade;
       var off = Math.floor(sy / chh), fy = sy % chh;
       for (var j = 0; j < rows + 1; j++) { var jj = j + off; for (var i = 0; i < cols; i++) { var h0 = hash(i, jj), x = i * cw, y = j * chh - fy, dx = x - px, dy = y - py, d = Math.sqrt(dx * dx + dy * dy), near = R ? Math.max(0, 1 - d / R) : 0;
         if (h0 > 0.075 + near * 0.55) continue; var tw = hash(jj, i + Math.floor(t * 0.7 + h0 * 9)); var ch2 = near > 0.55 ? '+*#'[tw * 3 | 0] : near > 0.2 ? ':+'[tw * 2 | 0] : '.:'[tw > 0.82 ? 1 : 0];
@@ -114,10 +116,20 @@
   // count up to a number when it scrolls into view
   function countUp(el, to, fmt, dur) { if (REDUCED || !isFinite(to)) { el.textContent = fmt(to); return; } var t0 = performance.now(); dur = dur || 1100; (function f(now) { var p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3); el.textContent = fmt(to * e); if (p < 1) requestAnimationFrame(f); })(t0); }
 
-  // ---------------------------------------------------------------- reveals
-  function reveals(root) { var els = (root || document).querySelectorAll('.rv:not(.vis), [data-scr]:not([data-scr-done])'); if (!('IntersectionObserver' in window) || REDUCED) { els.forEach(function (e) { e.classList.add('vis'); }); return; }
-    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (!e.isIntersecting) return; var el = e.target; el.classList.add('vis'); if (el.hasAttribute('data-scr')) { el.setAttribute('data-scr-done', ''); scramble(el); } io.unobserve(el); }); }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
-    els.forEach(function (e) { io.observe(e); }); setTimeout(function () { els.forEach(function (e) { var r = e.getBoundingClientRect(); if (r.top < innerHeight && r.bottom > 0) e.classList.add('vis'); }); }, 2500); }
+  // ---------------------------------------------------------------- headings: each word rises into place (the real text is always there, nothing is replaced)
+  function words(el) { if (!el || el._words) return el; el._words = 1; var i = 0, base = +el.getAttribute('data-delay') || 0;
+    (function walk(node) { Array.prototype.slice.call(node.childNodes).forEach(function (n) { if (n.nodeType === 1) { if (n.tagName !== 'BR') walk(n); return; } if (n.nodeType !== 3 || !n.nodeValue.trim()) return;
+      var f = document.createDocumentFragment(); n.nodeValue.split(/(\s+)/).forEach(function (p) { if (!p) return; if (/^\s+$/.test(p)) { f.appendChild(document.createTextNode(p)); return; } var w = document.createElement('span'); w.className = 'w'; w.style.transitionDelay = (base + Math.min(i++ * 45, 540)) + 'ms'; w.textContent = p; f.appendChild(w); }); n.parentNode.replaceChild(f, n); }); })(el);
+    return el; }
+
+  // ---------------------------------------------------------------- reveals: quick, early, and nothing can stay hidden
+  function reveals(root) { var els = Array.prototype.slice.call((root || document).querySelectorAll('.rv:not(.vis), [data-words]:not(.vis)')); els.forEach(function (e) { if (e.hasAttribute('data-words')) words(e); e.classList.add('armed'); });
+    var show = function (e) { e.classList.add('vis'); }; if (!('IntersectionObserver' in window) || REDUCED) { els.forEach(show); return; }
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting || e.boundingClientRect.bottom < 0) { show(e.target); io.unobserve(e.target); } }); }, { rootMargin: '0px 0px -4% 0px', threshold: 0 });
+    els.forEach(function (e) { io.observe(e); });
+    // a jump (End key, an anchor, a restored scroll) can skip past elements: anything above the bottom of the screen is shown
+    var sweep = function () { els = els.filter(function (e) { if (e.classList.contains('vis')) return false; if (e.getBoundingClientRect().top < innerHeight) { show(e); return false; } return true; }); };
+    var q = 0; addEventListener('scroll', function () { if (q) return; q = 1; setTimeout(function () { q = 0; sweep(); }, 180); }, { passive: true }); setTimeout(sweep, 1200); }
 
   // ---------------------------------------------------------------- nav + smooth scroll
   function nav() { var n = document.querySelector('.nav'); if (!n) return; var f = function () { n.classList.toggle('solid', (window.scrollY || 0) > 20); }; f(); addEventListener('scroll', f, { passive: true });
@@ -129,7 +141,7 @@
 
   // ---------------------------------------------------------------- the glyph wipe: covers the screen in glyphs before a page change, uncovers it after
   function wipe(out, done) { if (REDUCED) { if (done) done(); return; } var cv = document.createElement('canvas'); cv.className = 'wipe'; document.body.appendChild(cv); var c = cv.getContext('2d'), W = innerWidth, H = innerHeight, dpr = Math.min(devicePixelRatio || 1, 1.5);
-    cv.width = W * dpr; cv.height = H * dpr; c.setTransform(dpr, 0, 0, dpr, 0, 0); var f = 13, cw = f * 0.62, ch = f * 1.3, cols = Math.ceil(W / cw), rows = Math.ceil(H / ch), del = [], dur = out ? 560 : 640, t0 = performance.now();
+    cv.width = W * dpr; cv.height = H * dpr; c.setTransform(dpr, 0, 0, dpr, 0, 0); var f = 13, cw = f * 0.62, ch = f * 1.3, cols = Math.ceil(W / cw), rows = Math.ceil(H / ch), del = [], dur = out ? 420 : 520, t0 = performance.now();
     for (var i = 0; i < cols; i++) del.push(hash(i, 7) * 0.34 + Math.sin(i / cols * Math.PI) * 0.06);
     c.font = '700 ' + f + 'px GeistMono, monospace'; c.textBaseline = 'top';
     (function fr(now) { var p = Math.min(1, (now - t0) / dur); c.clearRect(0, 0, W, H);
@@ -155,6 +167,6 @@
   function engineChip(en) { if (!en) return { cls: 'err', text: 'engine unreachable' }; if (!en.configured) return { cls: 'off', text: 'engine not switched on yet' }; if (!en.live) return { cls: 'off', text: 'keeper in dry mode' }; return { cls: 'live', text: 'keeper live' }; }
 
   window.CLANK = { REDUCED: REDUCED, MOBILE: MOBILE, BOTC: BOTC, ORDER: ORDER, get: get, post: post, shared: shared, usd: usd, sol: sol, pct: pct, hrs: hrs, short: short, ago: ago, num: num, esc: esc, icon: icon, solscan: solscan, toast: toast, copy: copy,
-    head: head, Glyphs: Glyphs, loop: loop, wipe: wipe, go: go, tilt: tilt, clanker: clanker, wordmark: wordmark, field: field, scramble: scramble, countUp: countUp, reveals: reveals, nav: nav, smooth: smooth, engineChip: engineChip, hash: hash, get lenis() { return lenis; }, pointer: pointer };
+    head: head, Glyphs: Glyphs, loop: loop, wipe: wipe, go: go, tilt: tilt, clanker: clanker, wordmark: wordmark, field: field, scramble: scramble, words: words, countUp: countUp, reveals: reveals, nav: nav, smooth: smooth, engineChip: engineChip, hash: hash, get lenis() { return lenis; }, pointer: pointer };
   document.addEventListener('DOMContentLoaded', function () { nav(); field(); wipeIn(); });
 })();
