@@ -8,7 +8,8 @@ Launch a pump.fun coin whose on-chain creator is a *clanker*: a trading bot with
 
 | Path | What it is |
 | --- | --- |
-| `index.html` | Home: 12 sections on live data (chain, Jupiter, the engine) |
+| `index.html` | The entry page: the clanker boots, reads the chain line by line, ENTER leads into the site |
+| `home.html` | The site (`/home`): 11 sections on live data (chain, Jupiter, the model, the engine) |
 | `app.html` | Launch a coin, browse every coin, one coin's clanker, the clankers with their live radar |
 | `docs.html` | Full docs: mechanics, rules, fees from chain, keeper, payouts, memo ledger, custody, risks, API, setup |
 | `404.html` | A clanker that lost its signal |

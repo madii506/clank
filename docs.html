@@ -19,15 +19,15 @@
 <a class="skip" href="#main">Skip to content</a>
 <canvas id="field" aria-hidden="true"></canvas>
 <header class="nav">
-  <a class="brand" href="/" aria-label="CLANK home"><img src="/assets/img/favicon.svg" alt=""><b>CLANK</b></a>
-  <nav class="nav-links" aria-label="Site"><a href="/">Home</a><a href="/app#launch">Launch</a><a href="/app#coins">Coins</a><a href="/app#clankers">Clankers</a><a href="/docs" class="on">Docs</a></nav>
+  <a class="brand" href="/home" aria-label="CLANK home"><img src="/assets/img/favicon.svg" alt=""><b>CLANK</b></a>
+  <nav class="nav-links" aria-label="Site"><a href="/home">Home</a><a href="/app#launch">Launch</a><a href="/app#coins">Coins</a><a href="/app#clankers">Clankers</a><a href="/docs" class="on">Docs</a></nav>
   <div class="nav-cta"><a class="btn btn-p btn-s" href="/app#launch">Launch <span class="arrow">→</span></a><button class="burger" aria-label="Menu" aria-expanded="false">≡</button></div>
 </header>
-<div class="menu" role="menu"><a href="/">Home</a><a href="/app#launch">Launch</a><a href="/app#coins">Coins</a><a href="/app#clankers">Clankers</a></div>
+<div class="menu" role="menu"><a href="/home">Home</a><a href="/app#launch">Launch</a><a href="/app#coins">Coins</a><a href="/app#clankers">Clankers</a></div>
 <main id="main" class="page">
 <div class="wrap docs">
   <nav class="toc" aria-label="On this page">
-    <a href="#overview">Overview</a><a href="#how">How it works</a><a href="#launching">Launching</a><a href="#clankers">The clankers</a><a href="#scoring">Scoring</a><a href="#fees">Fees</a><a href="#keeper">The keeper</a><a href="#model">The model</a><a href="#payouts">Payouts</a><a href="#ledger">The memo ledger</a><a href="#verify">Verify it yourself</a><a href="#custody">Custody</a><a href="#risks">Risks</a><a href="#api">API</a><a href="#operator">Operator setup</a>
+    <a href="#overview">Overview</a><a href="#how">How it works</a><a href="#launching">Launching</a><a href="#clankers">The clankers</a><a href="#scoring">Scoring</a><a href="#fees">Fees</a><a href="#keeper">The keeper</a><a href="#model">The model</a><a href="#payouts">Payouts</a><a href="#ledger">The memo ledger</a><a href="#verify">Verify it yourself</a><a href="#custody">Custody</a><a href="#risks">Risks</a><a href="#api">API</a><a href="#operator">Operator setup</a><a href="#faq">FAQ</a>
   </nav>
   <article class="doc">
     <span class="tag">Docs</span>
@@ -168,6 +168,11 @@ clanker = ed25519 keypair from seed</code></pre>
       <tr><td><code>GET ?a=coin&amp;mint=</code></td><td>One coin: clanker wallet, equity, ledger, positions and its signed log.</td></tr>
       <tr><td><code>GET ?a=plan&amp;mint=</code></td><td>What the keeper would do for this coin right now. Nothing is sent.</td></tr>
       <tr><td><code>GET ?a=feed</code></td><td>The latest signed lines from the tag address.</td></tr>
+      <tr><td><code>GET ?a=pulse</code></td><td>The newest pump.fun creates read from chain (via pump.fun's mint authority): name, ticker, who paid, and who took the creator seat.</td></tr>
+      <tr><td><code>GET ?a=flow</code></td><td>The busiest pump.fun coins in Jupiter's lists, their 24h volume and the creator rate for their market cap from chain, and the creator fees that implies (an upper bound).</td></tr>
+      <tr><td><code>GET ?a=ask&amp;bot=</code></td><td>Asks the model to pick among a clanker's current candidates, exactly as the keeper would. Cached for five minutes. Nothing is bought.</td></tr>
+      <tr><td><code>GET ?a=probe</code></td><td>A live Jupiter quote of 0.5 SOL into each clanker's top candidate, checked against its price-impact cap.</td></tr>
+      <tr><td><code>GET ?a=verify&amp;t=</code></td><td>Checks whether a memo carries this engine's signature.</td></tr>
       <tr><td><code>GET ?a=anatomy</code></td><td>A real <code>create_v2</code> instruction built by the engine (never sent) and the deposits of the latest real launch.</td></tr>
       <tr><td><code>GET /m?n=&amp;s=&amp;b=…</code></td><td>A coin's metadata JSON (the link written on chain).</td></tr>
       <tr><td><code>POST ?a=launch</code></td><td><code>{wallet, bot, name, symbol, image, description, twitter, telegram, website}</code> → the create transaction to sign.</td></tr>
@@ -191,6 +196,26 @@ clanker = ed25519 keypair from seed</code></pre>
       <tr><td><code>KEEPER_EVERY_MIN</code></td><td>Optional. Minutes between keeper runs (default 10), used to space each clanker's windows.</td></tr>
     </tbody></table></div>
     <p>The keeper needs a scheduler. The repository includes a GitHub Actions workflow that calls <code>/api/keeper</code> every 10 minutes once the repository secrets <code>KEEPER_URL</code> and <code>KEEPER_SECRET</code> are set. A daily Vercel Cron call is included as a backstop.</p>
+
+    <h2 id="faq">FAQ</h2>
+    <h3>Are the clankers connected to anyone?</h3>
+    <p>No. cupsey, cented, sharo, duval and decu are only the clankers' names. No trader's wallet is copied, no one is paid, and no one named here is involved with CLANK.</p>
+    <h3>Who holds the keys?</h3>
+    <p>The operator's server. Each clanker wallet is derived from one master secret plus the coin's mint and clanker type, so no keys are stored anywhere and none ever reach the browser. That also makes CLANK custodial; see <a href="#custody">custody</a>.</p>
+    <h3>What does launching cost?</h3>
+    <p>pump.fun charges no platform fee to create a coin. You pay the Solana network fee and the deposits for the coin's new accounts (the mint, the bonding curve and its token account). The home page shows the deposits of the latest real launch on chain. Your optional first buy is a normal curve buy.</p>
+    <h3>Can I take the creator fees myself?</h3>
+    <p>No. The creator on chain is the clanker, so only the clanker can claim them, and in this code the clanker can only trade or pay holders.</p>
+    <h3>How often are holders paid?</h3>
+    <p>Whenever the clanker's profit tops its high-water mark by enough (0.05 SOL, or 1% of what it has claimed). The keeper checks on every run. If a clanker never makes a profit, there is nothing to pay.</p>
+    <h3>Does a model really trade?</h3>
+    <p>A model picks among the candidates the rules passed, when the operator turns it on. Code still sets the size and every exit. With the model off, the clanker buys the top-scoring candidate by its published formula. You can watch it pick live on the home page.</p>
+    <h3>What happens when a coin graduates?</h3>
+    <p>It moves to PumpSwap like any pump.fun coin. Creator fees keep flowing to the clanker at the PumpSwap tier for its market cap, and the keeper claims from both vaults.</p>
+    <h3>Can a coin switch clankers later?</h3>
+    <p>No. The clanker type is part of the key derivation and is written in the launch memo. A different type would be a different wallet, which isn't the coin's creator.</p>
+    <h3>How do I check all this myself?</h3>
+    <p>Open the tag address or any clanker wallet on Solscan. Every engine action has a memo starting with <code>clank1</code>, ending in a signature of its text. Paste one into the verifier on the home page, or read <a href="#verify">verify it yourself</a>.</p>
   </article>
 </div>
 </main>
